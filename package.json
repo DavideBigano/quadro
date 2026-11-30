@@ -1,0 +1,25 @@
+{
+    "name": "@quapps/source",
+    "private": true,
+    "type": "module",
+    "packageManager": "pnpm@10.30.3",
+    "engines": {
+        "node": ">=22"
+    },
+    "scripts": {
+        "build": "nx run-many -t build",
+        "test": "nx run-many -t test",
+        "typecheck": "nx run-many -t typecheck",
+        "format": "biome format --write",
+        "check": "biome check --write --unsafe",
+        "lint": "biome check"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "2.6.9",
+        "@types/node": "^22.20.7",
+        "nx": "24.1.0",
+        "typescript": "6.0.3",
+        "vite": "8.4.0",
+        "vitest": "5.1.2"
+    }
+}
