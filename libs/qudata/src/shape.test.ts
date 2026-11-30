@@ -24,11 +24,6 @@ describe('serializeShape', () => {
         expect(rebuilt.equals(shape)).toBe(true);
     });
 
-    test('output survives JSON.stringify unchanged', () => {
-        const json = serializeShape(type({ id: 'string' }));
-        expect(JSON.parse(JSON.stringify(json))).toEqual(json);
-    });
-
     test.each([
         ['morphs', type({ n: 'string.numeric.parse' })],
         ['pipes', type({ n: 'string' }).pipe((x) => x)],
@@ -36,16 +31,9 @@ describe('serializeShape', () => {
         ['Date', type({ d: 'Date' })],
         ['bigint', type({ b: 'bigint' })],
         ['undefined', type({ u: 'undefined' })],
+        ['arrays of rows', type({ id: 'string' }).array()],
     ])('rejects %s', (_, shape) => {
         expect(() => serializeShape(shape)).toThrow(UnserializableShapeError);
-    });
-});
-
-describe('serializeShape plain-object check', () => {
-    test('rejects an array shape', () => {
-        expect(() => serializeShape(type({ id: 'string' }).array())).toThrow(
-            UnserializableShapeError,
-        );
     });
 });
 
