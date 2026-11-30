@@ -2,7 +2,7 @@
     "name": "@quapps/quadro",
     "version": "0.0.0",
     "description": "quadro CLI: read and write quadro tables from the terminal.",
-    "license": "GPL-3.0-only",
+    "license": "GPL-3.0-or-later",
     "type": "module",
     "repository": {
         "type": "git",
