@@ -7,10 +7,10 @@ A general-purpose framework for building apps.
 
 ## Packages
 
-| Package | Path | What it is |
-| --- | --- | --- |
+| Package                         | Path          | What it is                                                               |
+| ------------------------------- | ------------- | ------------------------------------------------------------------------ |
 | [`@quapps/qudata`](libs/qudata) | `libs/qudata` | Data layer: typed, file-backed tables queried with a Kysely-like builder |
-| [`@quapps/quadro`](apps/quadro) | `apps/quadro` | CLI: discovers a quadro project and reads/writes its tables |
+| [`@quapps/quadro`](apps/quadro) | `apps/quadro` | CLI: discovers a quadro project and reads/writes its tables              |
 
 ## Data layer (planned)
 
@@ -42,9 +42,9 @@ const adults = await users
 - **Configurable location.** Tables are stored in `.quadro/` by default. To
   change it, add a `quadro.config.json` at the project root:
 
-  ```json
-  { "dataDir": "data" }
-  ```
+    ```json
+    { "dataDir": "data" }
+    ```
 
 ## CLI (planned)
 
