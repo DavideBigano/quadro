@@ -42,9 +42,9 @@ const adults = await users
 - **Configurable location.** Tables are stored in `.quadro/` by default. To
   change it, add a `quadro.config.json` at the project root:
 
-    ```json
-    { "dataDir": "data" }
-    ```
+```json
+{ "dataDir": "data" }
+```
 
 ## CLI (planned)
 
