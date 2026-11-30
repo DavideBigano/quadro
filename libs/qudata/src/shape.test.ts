@@ -1,11 +1,11 @@
 import { type } from 'arktype';
 import { describe, expect, test } from 'vitest';
+import { CorruptTableError, UnserializableShapeError } from './errors.js';
 import {
-    CorruptTableError,
-    InvalidShapeError,
-    UnserializableShapeError,
-} from './errors.js';
-import { deserializeShape, isRowShape, serializeShape } from './shape.js';
+    deserializeShape,
+    isPlainObjectShape,
+    serializeShape,
+} from './shape.js';
 
 describe('serializeShape', () => {
     test.each([
@@ -41,22 +41,22 @@ describe('serializeShape', () => {
     });
 });
 
-describe('serializeShape row check', () => {
+describe('serializeShape plain-object check', () => {
     test('rejects an array shape', () => {
         expect(() => serializeShape(type({ id: 'string' }).array())).toThrow(
-            InvalidShapeError,
+            UnserializableShapeError,
         );
     });
 });
 
-describe('isRowShape', () => {
+describe('isPlainObjectShape', () => {
     test.each([
         ['plain objects', type({ id: 'string' })],
         ['empty objects', type({})],
         ['index signatures', type({ '[string]': 'number' })],
         ['unions of objects', type({ a: 'string' }).or({ b: 'number' })],
     ])('accepts %s', (_, shape) => {
-        expect(isRowShape(shape)).toBe(true);
+        expect(isPlainObjectShape(shape)).toBe(true);
     });
 
     test.each([
@@ -70,7 +70,7 @@ describe('isRowShape', () => {
         ['the bare object keyword', type('object')],
         ['primitives', type('string')],
     ])('rejects %s', (_, shape) => {
-        expect(isRowShape(shape)).toBe(false);
+        expect(isPlainObjectShape(shape)).toBe(false);
     });
 });
 

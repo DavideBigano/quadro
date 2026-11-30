@@ -1,11 +1,10 @@
 import { type Type, type } from 'arktype';
-import {
-    CorruptTableError,
-    InvalidShapeError,
-    UnserializableShapeError,
-} from './errors.js';
+import { CorruptTableError, UnserializableShapeError } from './errors.js';
 
-/** Plain JSON value, as found in a `*.schema.json` file. */
+/**
+ * Plain JSON value. Here: arktype's internal node representation of a shape
+ * (`Type#json`), as stored in a `*.schema.json` file. Not JSON Schema.
+ */
 export type Json =
     | string
     | number
@@ -17,32 +16,38 @@ export type Json =
 type NodeSchema = Parameters<typeof type.schema>[0];
 
 /**
- * Returns the JSON form of `shape`, guaranteed to rebuild into an equal type
- * in any process.
- * @throws {InvalidShapeError} when the shape doesn't describe a row object.
- * @throws {UnserializableShapeError} when the shape uses morphs, narrows or
- * values JSON can't hold (Date, bigint, undefined, ...), or doesn't
- * round-trip.
+ * Returns arktype's internal representation of `shape`, guaranteed to rebuild
+ * into an equal type. The format is arktype's own and may change across arktype majors.
+ * @throws {UnserializableShapeError} when the shape isn't a plain object, uses morphs,
+ * narrows or values JSON can't hold (Date, bigint, undefined, ...), or loses information
+ * when the ArkType IR is serialized and deserialized.
  */
 export function serializeShape(shape: Type<object>): Json {
-    if (!isRowShape(shape)) {
-        throw new InvalidShapeError(
-            'A shape must describe a row: a plain object',
+    if (!isPlainObjectShape(shape)) {
+        throw new UnserializableShapeError('A shape must be a plain object');
+    }
+    try {
+        shape.toJsonSchema();
+    } catch (cause) {
+        throw new UnserializableShapeError(
+            'Shape cannot be converted to a JSON schema',
+            { cause },
         );
     }
-    assertJsonRepresentable(shape);
+    // checks that serializating and parsing the shape's arktype internal representation returns the same shape
     const json = JSON.parse(JSON.stringify(shape.json)) as Json;
     if (!type.schema(json as NodeSchema).equals(shape)) {
         throw new UnserializableShapeError(
-            'Shape does not survive a JSON round-trip',
+            'Provided shape loses information when serialized.',
         );
     }
     return json;
 }
 
 /**
- * Rebuilds a shape from the JSON produced by `serializeShape`.
- * @throws {CorruptTableError} when `json` is not a valid row shape.
+ * Rebuilds a shape from arktype's internal representation, as produced by
+ * `serializeShape`, via `type.schema`.
+ * @throws {CorruptTableError} when `json` is not a valid plain-object shape.
  */
 export function deserializeShape(json: unknown): Type<object> {
     let shape: Type;
@@ -53,36 +58,21 @@ export function deserializeShape(json: unknown): Type<object> {
             cause,
         });
     }
-    if (!isRowShape(shape)) {
-        throw new CorruptTableError('Stored schema is not a row shape');
+    if (!isPlainObjectShape(shape)) {
+        throw new CorruptTableError('Stored schema is not a plain object');
     }
     return shape as Type<object>;
 }
 
 /**
- * Tells whether `shape` describes a table row: every union branch is a plain
- * object (no prototype such as Array, Date, Map or a class).
+ * Tells whether every union branch of `shape` is a plain object (no prototype
+ * such as Array, Date, Map or a class).
  */
-export function isRowShape(shape: Type): boolean {
+export function isPlainObjectShape(shape: Type): boolean {
     return shape.in.internal.branches.every(
         (branch) =>
             branch.hasKind('intersection') &&
             branch.basis?.hasKind('domain') === true &&
             branch.basis.domain === 'object',
     );
-}
-
-/**
- * Throws unless every value the shape accepts can be written to JSON and
- * read back. arktype's JSON Schema export rejects exactly those constructs.
- */
-function assertJsonRepresentable(shape: Type): void {
-    try {
-        shape.toJsonSchema();
-    } catch (cause) {
-        throw new UnserializableShapeError(
-            'Shape uses morphs, narrows or values JSON cannot hold',
-            { cause },
-        );
-    }
 }
