@@ -72,11 +72,6 @@ export function isRowShape(shape: Type): boolean {
     );
 }
 
-/** Tells whether two shapes accept exactly the same values. */
-export function isSameShape(a: Type, b: Type): boolean {
-    return a.equals(b);
-}
-
 /**
  * Throws unless every value the shape accepts can be written to JSON and
  * read back. arktype's JSON Schema export rejects exactly those constructs.

@@ -5,12 +5,7 @@ import {
     InvalidShapeError,
     UnserializableShapeError,
 } from './errors.js';
-import {
-    deserializeShape,
-    isRowShape,
-    isSameShape,
-    serializeShape,
-} from './shape.js';
+import { deserializeShape, isRowShape, serializeShape } from './shape.js';
 
 describe('serializeShape', () => {
     test.each([
@@ -25,9 +20,8 @@ describe('serializeShape', () => {
         ['index signatures', type({ '[string]': 'number' })],
         ['undeclared key policy', type({ '+': 'reject', a: 'string' })],
     ])('%s round-trip to an equal shape', (_, shape) => {
-        expect(deserializeShape(serializeShape(shape)).equals(shape)).toBe(
-            true,
-        );
+        const rebuilt = deserializeShape(serializeShape(shape));
+        expect(rebuilt.equals(shape)).toBe(true);
     });
 
     test('output survives JSON.stringify unchanged', () => {
@@ -93,28 +87,5 @@ describe('deserializeShape', () => {
         expect(() =>
             deserializeShape(type({ id: 'string' }).array().json),
         ).toThrow(CorruptTableError);
-    });
-});
-
-describe('isSameShape', () => {
-    test('ignores key order', () => {
-        expect(
-            isSameShape(
-                type({ a: 'string', b: 'number' }),
-                type({ b: 'number', a: 'string' }),
-            ),
-        ).toBe(true);
-    });
-
-    test('detects a changed key type', () => {
-        expect(isSameShape(type({ a: 'string' }), type({ a: 'number' }))).toBe(
-            false,
-        );
-    });
-
-    test('detects a key turned optional', () => {
-        expect(
-            isSameShape(type({ a: 'string' }), type({ 'a?': 'string' })),
-        ).toBe(false);
     });
 });
