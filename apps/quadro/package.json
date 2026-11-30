@@ -1,0 +1,31 @@
+{
+    "name": "@quapps/quadro",
+    "version": "0.0.0",
+    "description": "quadro CLI: read and write quadro tables from the terminal.",
+    "type": "module",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/DavideBigano/quadro.git",
+        "directory": "apps/quadro"
+    },
+    "engines": {
+        "node": ">=22"
+    },
+    "bin": {
+        "quadro": "./dist/quadro.js"
+    },
+    "files": [
+        "dist"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vite build",
+        "test": "vitest run",
+        "typecheck": "tsc -p tsconfig.json --noEmit"
+    },
+    "devDependencies": {
+        "@quapps/qudata": "workspace:*"
+    }
+}
