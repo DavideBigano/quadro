@@ -1,0 +1,39 @@
+{
+    "name": "@quapps/qudata",
+    "version": "0.0.0",
+    "description": "Typed, file-backed tables with a query builder, defined from arktype types.",
+    "license": "GPL-3.0-or-later",
+    "type": "module",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/DavideBigano/quadro.git",
+        "directory": "libs/qudata"
+    },
+    "engines": {
+        "node": ">=22"
+    },
+    "exports": {
+        ".": {
+            "@quapps/source": "./src/index.ts",
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vite build && tsc -p tsconfig.lib.json",
+        "test": "vitest run",
+        "typecheck": "tsc -p tsconfig.json --noEmit"
+    },
+    "peerDependencies": {
+        "arktype": "^2.2.0"
+    },
+    "devDependencies": {
+        "arktype": "2.2.10"
+    }
+}

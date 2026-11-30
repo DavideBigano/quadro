@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.nx/cache/
+.nx/workspace-data/
+.claude/settings.local.json
+.quadro/
