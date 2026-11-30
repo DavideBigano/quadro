@@ -22,7 +22,7 @@ type NodeSchema = Parameters<typeof type.schema>[0];
  * narrows or values JSON can't hold (Date, bigint, undefined, ...), or loses information
  * when the ArkType IR is serialized and deserialized.
  */
-export function serializeShape(shape: Type<object>): Json {
+export function serializeShape(shape: Type): Json {
     if (!isPlainObjectShape(shape)) {
         throw new UnserializableShapeError('A shape must be a plain object');
     }
