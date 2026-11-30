@@ -9,6 +9,12 @@ export class UnserializableShapeError extends QuadroError {
     readonly code = 'UNSERIALIZABLE_SHAPE';
 }
 
+/** A shape doesn't describe a row: every branch must be a plain object. */
+export class InvalidShapeError extends QuadroError {
+    override readonly name = 'InvalidShapeError';
+    readonly code = 'INVALID_SHAPE';
+}
+
 /** A table's data or schema file is not what quadro wrote. */
 export class CorruptTableError extends QuadroError {
     override readonly name = 'CorruptTableError';

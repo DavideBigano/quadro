@@ -1,5 +1,9 @@
 import { type Type, type } from 'arktype';
-import { CorruptTableError, UnserializableShapeError } from './errors.js';
+import {
+    CorruptTableError,
+    InvalidShapeError,
+    UnserializableShapeError,
+} from './errors.js';
 
 /** Plain JSON value, as found in a `*.schema.json` file. */
 export type Json =
@@ -15,11 +19,17 @@ type NodeSchema = Parameters<typeof type.schema>[0];
 /**
  * Returns the JSON form of `shape`, guaranteed to rebuild into an equal type
  * in any process.
+ * @throws {InvalidShapeError} when the shape doesn't describe a row object.
  * @throws {UnserializableShapeError} when the shape uses morphs, narrows or
  * values JSON can't hold (Date, bigint, undefined, ...), or doesn't
  * round-trip.
  */
 export function serializeShape(shape: Type<object>): Json {
+    if (!isRowShape(shape)) {
+        throw new InvalidShapeError(
+            'A shape must describe a row: a plain object',
+        );
+    }
     assertJsonRepresentable(shape);
     const json = JSON.parse(JSON.stringify(shape.json)) as Json;
     if (!type.schema(json as NodeSchema).equals(shape)) {
@@ -32,7 +42,7 @@ export function serializeShape(shape: Type<object>): Json {
 
 /**
  * Rebuilds a shape from the JSON produced by `serializeShape`.
- * @throws {CorruptTableError} when `json` is not a valid object shape.
+ * @throws {CorruptTableError} when `json` is not a valid row shape.
  */
 export function deserializeShape(json: unknown): Type<object> {
     let shape: Type;
@@ -43,10 +53,23 @@ export function deserializeShape(json: unknown): Type<object> {
             cause,
         });
     }
-    if (!shape.extends(type.object)) {
-        throw new CorruptTableError('Stored schema is not an object shape');
+    if (!isRowShape(shape)) {
+        throw new CorruptTableError('Stored schema is not a row shape');
     }
     return shape as Type<object>;
+}
+
+/**
+ * Tells whether `shape` describes a table row: every union branch is a plain
+ * object (no prototype such as Array, Date, Map or a class).
+ */
+export function isRowShape(shape: Type): boolean {
+    return shape.in.internal.branches.every(
+        (branch) =>
+            branch.hasKind('intersection') &&
+            branch.basis?.hasKind('domain') === true &&
+            branch.basis.domain === 'object',
+    );
 }
 
 /** Tells whether two shapes accept exactly the same values. */

@@ -1,7 +1,16 @@
 import { type } from 'arktype';
 import { describe, expect, test } from 'vitest';
-import { CorruptTableError, UnserializableShapeError } from './errors.js';
-import { deserializeShape, isSameShape, serializeShape } from './shape.js';
+import {
+    CorruptTableError,
+    InvalidShapeError,
+    UnserializableShapeError,
+} from './errors.js';
+import {
+    deserializeShape,
+    isRowShape,
+    isSameShape,
+    serializeShape,
+} from './shape.js';
 
 describe('serializeShape', () => {
     test.each([
@@ -38,6 +47,39 @@ describe('serializeShape', () => {
     });
 });
 
+describe('serializeShape row check', () => {
+    test('rejects an array shape', () => {
+        expect(() => serializeShape(type({ id: 'string' }).array())).toThrow(
+            InvalidShapeError,
+        );
+    });
+});
+
+describe('isRowShape', () => {
+    test.each([
+        ['plain objects', type({ id: 'string' })],
+        ['empty objects', type({})],
+        ['index signatures', type({ '[string]': 'number' })],
+        ['unions of objects', type({ a: 'string' }).or({ b: 'number' })],
+    ])('accepts %s', (_, shape) => {
+        expect(isRowShape(shape)).toBe(true);
+    });
+
+    test.each([
+        ['arrays', type({ id: 'string' }).array()],
+        ['tuples', type(['string'])],
+        ['unions with an array', type({ id: 'string' }).or('string[]')],
+        ['unions with null', type({ id: 'string' }).or('null')],
+        ['Date', type('Date')],
+        ['Map', type('Map')],
+        ['class instances', type.instanceOf(class Row {})],
+        ['the bare object keyword', type('object')],
+        ['primitives', type('string')],
+    ])('rejects %s', (_, shape) => {
+        expect(isRowShape(shape)).toBe(false);
+    });
+});
+
 describe('deserializeShape', () => {
     test('rejects JSON that is not a shape', () => {
         expect(() => deserializeShape({ nope: 1 })).toThrow(CorruptTableError);
@@ -45,6 +87,12 @@ describe('deserializeShape', () => {
 
     test('rejects a non-object shape', () => {
         expect(() => deserializeShape('string')).toThrow(CorruptTableError);
+    });
+
+    test('rejects an array shape', () => {
+        expect(() =>
+            deserializeShape(type({ id: 'string' }).array().json),
+        ).toThrow(CorruptTableError);
     });
 });
 
