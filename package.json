@@ -1,6 +1,7 @@
 {
     "name": "@quapps/source",
     "private": true,
+    "license": "GPL-3.0-only",
     "type": "module",
     "packageManager": "pnpm@10.30.3",
     "engines": {
