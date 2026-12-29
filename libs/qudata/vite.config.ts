@@ -1,8 +1,5 @@
 import { builtinModules } from 'node:module';
 import { defineConfig } from 'vitest/config';
-import packageJson from './package.json' with { type: 'json' };
-
-const externalPackages = Object.keys(packageJson.peerDependencies ?? {});
 
 export default defineConfig({
     resolve: {
@@ -18,11 +15,7 @@ export default defineConfig({
         },
         rollupOptions: {
             external: (id) =>
-                id.startsWith('node:') ||
-                builtinModules.includes(id) ||
-                externalPackages.some(
-                    (name) => id === name || id.startsWith(`${name}/`),
-                ),
+                id.startsWith('node:') || builtinModules.includes(id),
         },
     },
     test: {
