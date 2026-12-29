@@ -5,7 +5,7 @@
         "production": [
             "default",
             "!{projectRoot}/**/*.test.ts",
-            "!{projectRoot}/vite.config.ts"
+            "!{projectRoot}/**/*.fixture.ts"
         ],
         "sharedGlobals": ["{workspaceRoot}/tsconfig.base.json"]
     },
