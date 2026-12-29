@@ -1,31 +1,3 @@
-/** One mistake in a table definition; `column` is absent when it isn't about a column. */
-export interface DefinitionProblem {
-    column?: string;
-    message: string;
-}
-
-/**
- * One difference between a table's stored shape and its definition. `added`
- * columns are only in the definition, `missing` ones only in the stored shape.
- */
-export interface ShapeDifference {
-    column: string;
-    kind:
-        | 'added'
-        | 'missing'
-        | 'type-changed'
-        | 'nullability-changed'
-        | 'values-changed'
-        | 'default-changed';
-}
-
-/** What is wrong with one row; `id` is absent when it can't be read. */
-export interface RowIssues {
-    index: number;
-    id?: string;
-    issues: { column?: string; message: string }[];
-}
-
 /** Base class of every error quadro throws on purpose. */
 export abstract class QuadroError extends Error {
     /** The class name. To read a class's own fields, use `instanceof`. */
@@ -54,6 +26,12 @@ export abstract class QuadroError extends Error {
         | 'NO_RESULT';
 }
 
+/** One mistake in a table definition; `column` is absent when it isn't about a column. */
+export interface DefinitionProblem {
+    column?: string;
+    message: string;
+}
+
 /** A table definition has mistakes; `problems` lists all of them. */
 export class InvalidDefinitionError extends QuadroError {
     override readonly name = 'InvalidDefinitionError';
@@ -66,6 +44,21 @@ export class InvalidDefinitionError extends QuadroError {
         );
         this.problems = fields.problems;
     }
+}
+
+/**
+ * One difference between a table's stored shape and its definition. `added`
+ * columns are only in the definition, `missing` ones only in the stored shape.
+ */
+export interface ShapeDifference {
+    column: string;
+    kind:
+        | 'added'
+        | 'missing'
+        | 'type-changed'
+        | 'nullability-changed'
+        | 'values-changed'
+        | 'default-changed';
 }
 
 /**
@@ -98,6 +91,13 @@ export class ShapeMismatchError extends QuadroError {
         this.differences = fields.differences;
         this.storedFormat = fields.storedFormat;
     }
+}
+
+/** What is wrong with one row; `id` is absent when it can't be read. */
+export interface RowIssues {
+    index: number;
+    id?: string;
+    issues: { column?: string; message: string }[];
 }
 
 /**
