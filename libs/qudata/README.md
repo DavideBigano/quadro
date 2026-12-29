@@ -100,7 +100,9 @@ definition.
 ## Limits
 
 - **Concurrent writes lose data.** There is no lock. Run one insert at a time,
-  from one process, and await each one before the next.
+  from one process, and await each one before the next. The first query on a
+  table is also a write, even if it is a select: it creates the files, and can
+  erase a row inserted meanwhile. Await it before you start any other query.
 - **Writes are not atomic.** Files are overwritten in place, so a crash or a
   read during a write can find a partial file.
 - **Rows are not checked at runtime.** Only TypeScript checks them. A value of
