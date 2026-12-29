@@ -5,6 +5,7 @@ import {
     readFile,
     rm,
     stat,
+    symlink,
     utimes,
     writeFile,
 } from 'node:fs/promises';
@@ -90,6 +91,19 @@ describe('create', () => {
             'tasks.json',
             'tasks.schema.json',
         ]);
+    });
+
+    test('adds the table and path when it cannot create the directory', async () => {
+        const location = join(directory, 'link');
+        // a dangling link: files under it are missing, but mkdir fails
+        await symlink(join(directory, 'missing'), location, 'junction');
+        await expect(
+            openStore(location, 'tasks').create(shape),
+        ).rejects.toMatchObject({
+            code: expect.any(String),
+            table: 'tasks',
+            path: location,
+        });
     });
 
     test('leaves an existing table alone', async () => {
