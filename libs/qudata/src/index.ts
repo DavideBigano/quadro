@@ -12,3 +12,10 @@ export {
     ShapeMismatchError,
     ValidationError,
 } from './errors.js';
+export type { Insertable, Row } from './shape/row.js';
+export {
+    defineTable,
+    type InsertQuery,
+    type SelectQuery,
+    type Table,
+} from './table/table.js';
