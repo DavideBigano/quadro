@@ -42,19 +42,40 @@ TypeScript, set up as an Nx monorepo on pnpm workspaces. Apps live in `src/apps/
 
 ### Code conventions
 
-**Testability and mockability** — Design functions to be easy to test and mock in isolation: let tests replace the functionality they call with module mocks (e.g. `vi.mock`). Keep side effects at the edges.
+**Locality of behavior over abstraction** — Keep behavior where it's used, readable in one place. Don't extract a helper just to shorten a function or give a few lines a name; extract only for a reason listed here (testability, Rule of Three). Single-use is not a reason to inline: heavy business logic can get its own function even if it has one caller, so it can be tested in isolation. Native functional APIs (e.g. `Array` `map`/`filter`/`reduce`) are fine and encouraged — they keep behavior local.
 
-**No dependency injection** — Unless the user asks for it, don't inject dependencies: functions import and call the functionality they need directly. Don't add parameters, factories or containers either. (Yes: [`import { readFile } from "node:fs/promises"` called inside `loadMap(path)`, mocked in tests with `vi.mock("node:fs/promises")`] / No: [`loadMap(path, readFile = fs.readFile)`])
+**Rule of Three, WET over blind DRY** — Write it twice before abstracting it; abstract on the third occurrence, and only if the occurrences actually share a reason to change. Similar-looking code that may diverge stays duplicated.
+
+**Testability and mockability** — Segragate business logic from IO. Test the logic and mock the IO. Three options here:
+- Mock the single IO calls. Use with one or two IO instances.
+- Abstract coupled IO flows and mock the abstracted function. In this case the flow may carry internal logic: test also for that.
+- Abstract the logic and test for that. Use if the function is IO-heavy, the logic is sparse or is tightly coupled.
+
+**No dependency injection** — Don't inject dependencies, unless agreed with the user or a preexisting API requires it: functions import and call the functionality they need directly. Don't add parameters, factories or containers either. (Yes: [`import { readFile } from "node:fs/promises"` called inside `loadMap(path)`, mocked in tests with `vi.mock("node:fs/promises")`] / No: [`loadMap(path, readFile = fs.readFile)`])
 
 **Named exports and imports** — Don't use default exports, default imports or namespace imports (`import * as`). Export and import by name, unless a library or format only offers a default, or a tool requires one (e.g. JSON modules, config files such as `vite.config.ts`). (Yes: [`export function loadMap() {}` / `import { Ajv2020 } from "ajv/dist/2020"`] / No: [`export default function loadMap() {}` / `import Ajv2020 from "ajv/dist/2020"` / `import * as fs from "node:fs/promises"`])
 
+**Refactor, don't tack on** — When a change doesn't fit the existing structure (a corrected spec, a design built around an assumption that no longer holds), reshape the code so the result reads as if it had been designed that way from the start. Don't bolt the change onto the old shape or leave dead paths behind. Keep the refactor separable: refactor commits come first, leave behavior unchanged and pass the tests on their own, and the feature commits come after. When the refactor is large enough to review on its own, split it into its own PR.
+
 **Pure functions preferred** — Where the logic allows it, prefer pure functions (same input, same output, no side effect) over stateful ones.
+
+**Function declarations by default** — Use `function` declarations; use arrow functions only where they're needed (inline callbacks to an API, lexical `this`).
+
+**First-class over higher-order** — Pass and reference plain named functions as values; don't write your own higher-order functions (function factories, wrappers/decorators, currying) unless the API in use calls for them or the user explicitly asks.
 
 **Declarative naming** — Function names state what they do, not how. Prefixes currently in use: `get` for retrieval, `create` for factories, `is`/`can` for booleans, `find` for searches that may come up empty, `open` for UI that opens a popover, menu or dialog — more will be added over time; use a plain declarative name when nothing listed fits. Flag possible new prefixes to the user when you find one.
 
 **JSDoc and comments** — Every function gets a short, explicative JSDoc for its human consumers. Beyond that, comment only when the code itself can't carry the explanation (e.g. low-level bit operations) — otherwise let the code read clearly enough that it doesn't need one.
 
 **Modern idioms** — Use modern TS/JS APIs, libraries and idioms.
+
+**Errors: classes for recovery, codes for detail** — Keep a small set of error classes (roughly 3–7) and put the specific failure in a string `code`:
+- **When to add a class** — Only when the caller recovers differently (retry, refresh the token, show it to the user) or the error carries its own typed data. Otherwise add a `code` to an existing class. (Yes: [`AuthError` with `code: "TOKEN_EXPIRED" | "INVALID_SIGNATURE"`, `RateLimitError` with `retryAfterMs: number`] / No: [`TokenExpiredError` and `InvalidSignatureError` handled the same way, or a single `LibError` with optional `retryAfterMs?` and `fieldErrors?`])
+- **Base class** — Every error extends one exported abstract base error, so callers can tell the library's errors apart from runtime crashes such as `TypeError` or other libraries'. The base types `name` and `code` as unions of every value in use, so a new class or code doesn't compile until it's listed there. (Yes: [`abstract override readonly name: "AuthError" | "RateLimitError"`])
+- **Explicit `name`** — Every class declares `name` as a string literal equal to its class name; never inherit it, compute it or read it from the constructor, since engines and minifiers don't guarantee the result. Don't add a separate `kind`. (Yes: [`override readonly name = "RateLimitError"`] / No: [`this.name = this.constructor.name`, `this.name = new.target.name`, no `name` at all])
+- **Telling errors apart** — Use `instanceof` to read a class's own fields: checking `name` doesn't narrow the base class to a subclass. Use `name` or `code` when only the identity matters, or where `instanceof` breaks (serialized errors, other realms, workers, duplicate copies of the package). An error that crosses a process or network boundary needs an explicit serialized form carrying `name` and `code`.
+- **Cause** — When wrapping another error, pass it as `{ cause: error }`.
+- **Open-ended codes** — New codes can arrive in minor releases: document that callers need a fallback for codes they don't know, and never require an exhaustive check on `code`.
 
 ### React conventions
 
