@@ -6,8 +6,8 @@
         {
             "id": "COM-001",
             "label": "quadro framework",
-            "summary": "General-purpose framework for building apps, distributed via npm. v0 scope: a file-backed JSON data layer plus a CLI to read and write it.",
-            "resources": ["RES-001", "RES-002"],
+            "summary": "General-purpose framework for building apps, distributed via npm. v0 scope: the @quapps/qudata file-backed JSON data library; CLI, locations, migrations come later.",
+            "resources": ["RES-001", "RES-002", "RES-003"],
             "depth": "system",
             "level": "high-level",
             "technologies": [
@@ -23,24 +23,31 @@
                     "REQ-002",
                     "REQ-003",
                     "REQ-004",
-                    "REQ-005",
-                    "REQ-008"
+                    "REQ-005"
                 ]
             }
         },
         {
             "id": "COM-002",
-            "label": "@quapps/qudata",
-            "summary": "Published data-layer library: project discovery, query engine, locked atomic table storage, typed and untyped table builders.",
+            "label": "qudata",
+            "summary": "Published data-layer library: table definitions with its own shape system, query engine, locked atomic table storage.",
             "depth": "library",
             "level": "high-level",
             "partOf": ["COM-001"],
-            "technologies": ["TypeScript", "arktype (peer)", "Vite", "Vitest"],
+            "technologies": ["TypeScript", "Vite", "Vitest"],
             "sourceLocation": ["libs/qudata"],
-            "notes": "Split into separate config / engine libs only when a second consumer appears.",
+            "notes": "Internal modules with one-way imports (REQ-046): table API on top of shape system, query engine and table storage; errors shared. Split into separate libs only when a second consumer appears (D-023).",
             "specs": {
-                "requirements": ["REQ-009", "REQ-010", "REQ-011", "REQ-025"]
-            }
+                "requirements": [
+                    "REQ-011",
+                    "REQ-025",
+                    "REQ-035",
+                    "REQ-046",
+                    "REQ-047"
+                ],
+                "interfaces": []
+            },
+            "resources": ["RES-003", "RES-004"]
         },
         {
             "id": "COM-003",
@@ -49,78 +56,91 @@
             "depth": "module",
             "level": "low-level",
             "partOf": ["COM-002"],
-            "sourceLocation": ["libs/qudata/src"],
             "specs": {
                 "requirements": ["REQ-012", "REQ-015"],
                 "interfaces": ["IF-005", "IF-006"]
-            }
+            },
+            "notes": "Waits on the table locations feature."
         },
         {
             "id": "COM-004",
             "label": "Query engine",
-            "summary": "Pure functions applying a QueryPlan to rows: filter, sort, project, paginate, patch. No I/O.",
+            "summary": "Pure functions applying a serializable QueryPlan to rows: filter, sort, project, paginate, patch. No I/O.",
             "depth": "module",
             "level": "low-level",
             "partOf": ["COM-002"],
-            "sourceLocation": ["libs/qudata/src"],
+            "sourceLocation": ["libs/qudata/src/engine"],
             "specs": {
-                "requirements": ["REQ-016", "REQ-017"],
-                "interfaces": ["IF-007"]
+                "requirements": ["REQ-016", "REQ-017", "REQ-042", "REQ-043"],
+                "interfaces": ["IF-007", "IF-012"]
             }
         },
         {
             "id": "COM-005",
-            "label": "Table store",
-            "summary": "Reads tables, checks stored schema against shapes, validates rows, and performs locked atomic writes of table files.",
+            "label": "Table storage",
+            "summary": "Private file layer: table, shape and lock files, canonical serialization, temp-file-and-rename replace, and the cross-process write lock. The only module touching disk.",
             "depth": "module",
             "level": "low-level",
             "partOf": ["COM-002"],
-            "sourceLocation": ["libs/qudata/src"],
+            "sourceLocation": ["libs/qudata/src/storage"],
             "specs": {
-                "requirements": ["REQ-018", "REQ-019", "REQ-020"],
+                "requirements": [
+                    "REQ-008",
+                    "REQ-019",
+                    "REQ-049",
+                    "REQ-051",
+                    "REQ-021",
+                    "REQ-022",
+                    "REQ-050"
+                ],
                 "interfaces": ["IF-004", "IF-010"]
-            }
-        },
-        {
-            "id": "COM-006",
-            "label": "Lock",
-            "summary": "Cross-process exclusive write lock based on a lockfile next to the table, with timeout and stale-lock recovery.",
-            "depth": "module",
-            "level": "low-level",
-            "partOf": ["COM-002"],
-            "sourceLocation": ["libs/qudata/src"],
-            "notes": "Own implementation (~60 lines, testable) vs proper-lockfile: to be decided during implementation.",
-            "specs": {
-                "requirements": ["REQ-021", "REQ-022"],
-                "interfaces": ["IF-008"]
-            }
+            },
+            "notes": "Write lock: a lock file next to the table, created exclusively and held for the whole re-read/apply/write cycle; never removes another writer's lock. Own implementation on node:fs exclusive create; no runtime dependency (REQ-011). Waits up to 5 s (REQ-021); retry interval: pending build."
         },
         {
             "id": "COM-007",
-            "label": "Typed builder (createTable)",
-            "summary": "Kysely-style single-table query builder typed from an arktype shape defined in user code.",
+            "label": "Table API (defineTable)",
+            "summary": "Public handle and chained query builders; runs the access check (create, shape match, file validation) and fills defaults under the lock.",
             "depth": "module",
             "level": "low-level",
             "partOf": ["COM-002"],
-            "sourceLocation": ["libs/qudata/src"],
+            "sourceLocation": [
+                "libs/qudata/src/table",
+                "libs/qudata/src/index.ts"
+            ],
             "specs": {
-                "requirements": ["REQ-013", "REQ-023", "REQ-024"],
+                "requirements": [
+                    "REQ-013",
+                    "REQ-018",
+                    "REQ-020",
+                    "REQ-023",
+                    "REQ-024",
+                    "REQ-030",
+                    "REQ-032",
+                    "REQ-039",
+                    "REQ-040",
+                    "REQ-041",
+                    "REQ-044",
+                    "REQ-052",
+                    "REQ-053"
+                ],
                 "useCases": ["UC-001", "UC-002", "UC-003", "UC-004"],
-                "interfaces": ["IF-001"]
-            }
+                "interfaces": ["IF-001", "IF-014", "IF-015"]
+            },
+            "resources": ["RES-004"]
         },
         {
             "id": "COM-008",
-            "label": "Untyped access (openTable)",
-            "summary": "Same builder with untyped rows, shape rehydrated from the stored schema. Entry point for the CLI and tooling.",
+            "label": "Untyped access",
+            "summary": "Open-from-stored-shape entry point: the same builders with untyped rows, shape taken from the stored schema. For the CLI and tooling.",
             "depth": "module",
             "level": "low-level",
             "partOf": ["COM-002"],
-            "sourceLocation": ["libs/qudata/src"],
             "specs": {
                 "requirements": ["REQ-026"],
                 "interfaces": ["IF-002"]
-            }
+            },
+            "notes": "Waits on the generic CLI feature. Signature not designed yet."
         },
         {
             "id": "COM-009",
@@ -129,7 +149,7 @@
             "depth": "app",
             "level": "high-level",
             "partOf": ["COM-001"],
-            "technologies": ["TypeScript", "node:util.parseArgs", "Vite"],
+            "technologies": ["TypeScript", "Vite"],
             "sourceLocation": ["apps/quadro"],
             "specs": {
                 "requirements": [
@@ -146,33 +166,50 @@
                     "UC-007",
                     "UC-008",
                     "UC-009",
-                    "UC-010",
-                    "UC-011"
+                    "UC-010"
                 ],
                 "interfaces": ["IF-003"]
+            },
+            "notes": "Waits on the generic CLI feature. Works only with tables already created by code; applies stored defaults on insert."
+        },
+        {
+            "id": "COM-011",
+            "label": "Shape system",
+            "summary": "quadro's own column types and defaults: arktype-style strings, TypeScript row inference, one compiled validator and the stored shape format.",
+            "depth": "module",
+            "level": "low-level",
+            "partOf": ["COM-002"],
+            "sourceLocation": ["libs/qudata/src/shape"],
+            "resources": ["RES-003", "RES-005"],
+            "specs": {
+                "requirements": [
+                    "REQ-009",
+                    "REQ-031",
+                    "REQ-033",
+                    "REQ-034",
+                    "REQ-036",
+                    "REQ-037",
+                    "REQ-038",
+                    "REQ-048"
+                ],
+                "interfaces": ["IF-011"]
             }
         },
         {
-            "id": "COM-010",
-            "label": "arktype",
-            "summary": "Third-party runtime type library. Defines table shapes; its canonical JSON form is what tables store as their schema.",
-            "depth": "library",
+            "id": "COM-012",
+            "label": "Errors",
+            "summary": "QuadroError and its v0 subclasses with stable codes and structured fields, shared by every module and re-exported.",
+            "depth": "module",
             "level": "low-level",
-            "folder": "FOL-001",
-            "technologies": ["TypeScript"],
-            "sourceLocation": ["https://arktype.io"],
+            "partOf": ["COM-002"],
+            "sourceLocation": ["libs/qudata/src/errors.ts"],
             "specs": {
-                "interfaces": ["IF-009"]
+                "requirements": ["REQ-010", "REQ-045"],
+                "interfaces": ["IF-013"]
             }
         }
     ],
-    "folders": [
-        {
-            "id": "FOL-001",
-            "label": "External dependencies",
-            "summary": "Third-party packages quadro relies on."
-        }
-    ],
+    "folders": [],
     "relations": [
         {
             "id": "REL-001",
@@ -181,16 +218,18 @@
             "kind": "distributes",
             "from": "COM-009",
             "to": "COM-002",
-            "reliesOn": ["REQ-029"]
+            "reliesOn": ["REQ-029"],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "REL-002",
-            "label": "CLI queries via openTable",
+            "label": "CLI queries via untyped access",
             "summary": "CLI select/insert/update/delete commands run through the untyped builder, sharing the lib's query plan and engine.",
             "kind": "uses",
             "from": "COM-009",
             "to": "COM-008",
-            "reliesOn": ["IF-002", "REQ-017"]
+            "reliesOn": ["IF-002", "REQ-017"],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "REL-003",
@@ -199,16 +238,18 @@
             "kind": "calls",
             "from": "COM-009",
             "to": "COM-003",
-            "reliesOn": ["IF-006", "REQ-012"]
+            "reliesOn": ["IF-006", "REQ-012"],
+            "notes": "Waits on the generic CLI and table locations features."
         },
         {
             "id": "REL-004",
-            "label": "CLI lists and creates tables",
-            "summary": "`quadro tables`, `schema` and `create` use the table store directly to list tables, read and write stored shapes.",
+            "label": "CLI lists tables and reads shapes",
+            "summary": "`quadro tables` and `schema` reuse qudata's table storage code to list tables and read stored shapes.",
             "kind": "uses",
             "from": "COM-009",
             "to": "COM-005",
-            "reliesOn": ["IF-010"]
+            "reliesOn": ["IF-010"],
+            "notes": "Waits on the generic CLI feature. Reaches storage through qudata's package exports, not deep imports (REQ-049)."
         },
         {
             "id": "REL-005",
@@ -217,70 +258,81 @@
             "kind": "calls",
             "from": "COM-007",
             "to": "COM-004",
-            "reliesOn": ["IF-007"]
+            "reliesOn": ["IF-007", "IF-012"]
         },
         {
             "id": "REL-006",
             "label": "Untyped builder runs engine",
-            "summary": "openTable compiles queries to the same QueryPlan and executes them with the pure engine.",
+            "summary": "The untyped entry point compiles queries to the same QueryPlan and executes them with the pure engine.",
             "kind": "calls",
             "from": "COM-008",
             "to": "COM-004",
-            "reliesOn": ["IF-007"]
+            "reliesOn": ["IF-007"],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "REL-007",
-            "label": "Typed builder persists via store",
-            "summary": "Typed builder reads and writes table files through the store, passing its code shape for schema checks.",
+            "label": "Table API persists via storage",
+            "summary": "Access check creates and reads tables lock-free for selects; writes run inside withWriteLock on rows re-read under the lock.",
             "kind": "uses",
             "from": "COM-007",
             "to": "COM-005",
-            "reliesOn": ["IF-010", "REQ-020"]
+            "reliesOn": ["IF-010", "REQ-040", "REQ-047"]
         },
         {
             "id": "REL-008",
             "label": "Untyped builder persists via store",
-            "summary": "openTable reads the stored schema and table rows and writes changes through the store.",
+            "summary": "The untyped entry point reads the stored schema and table rows and writes changes through the store.",
             "kind": "uses",
             "from": "COM-008",
             "to": "COM-005",
-            "reliesOn": ["IF-010"]
+            "reliesOn": ["IF-010"],
+            "notes": "Waits on the generic CLI feature."
         },
         {
-            "id": "REL-009",
-            "label": "Store acquires write lock",
-            "summary": "Every write holds the table's lock for the whole re-read/apply/write cycle.",
-            "kind": "calls",
-            "from": "COM-005",
-            "to": "COM-006",
-            "reliesOn": ["IF-008", "REQ-021"]
-        },
-        {
-            "id": "REL-010",
-            "label": "Store resolves data dir",
-            "summary": "The store resolves where table files live from the discovered project.",
-            "kind": "calls",
-            "from": "COM-005",
-            "to": "COM-003",
-            "reliesOn": ["IF-006"]
-        },
-        {
-            "id": "REL-011",
-            "label": "Store serializes shapes",
-            "summary": "Store serializes shapes to schema files, rehydrates them, compares them structurally and validates rows with arktype.",
+            "id": "REL-013",
+            "label": "Storage serializes by shape",
+            "summary": "Storage writes the stored shape and canonical rows from a canonical Shape value; it never sees the TS definition.",
             "kind": "uses",
             "from": "COM-005",
-            "to": "COM-010",
-            "reliesOn": ["IF-009"]
+            "to": "COM-011",
+            "reliesOn": ["REQ-033", "REQ-047"]
         },
         {
-            "id": "REL-012",
-            "label": "Typed builder infers from shapes",
-            "summary": "createTable takes an arktype Type and derives row and result types from it; rejects unserializable shapes.",
+            "id": "REL-014",
+            "label": "Table API uses shape system",
+            "summary": "Infers row types from columns, builds the canonical shape once per handle, compares stored shapes and validates files on access.",
             "kind": "uses",
             "from": "COM-007",
-            "to": "COM-010",
-            "reliesOn": ["IF-009", "REQ-009"]
+            "to": "COM-011",
+            "reliesOn": ["IF-011", "REQ-020", "REQ-034", "REQ-048"]
+        },
+        {
+            "id": "REL-015",
+            "label": "Engine evaluates by shape",
+            "summary": "The engine reads column types from the canonical Shape to compare, order and apply writes; it never sees the TS definition.",
+            "kind": "uses",
+            "from": "COM-004",
+            "to": "COM-011",
+            "reliesOn": ["REQ-047"]
+        },
+        {
+            "id": "REL-016",
+            "label": "Table API raises quadro errors",
+            "summary": "Definition, access, validation and query failures are raised as QuadroError subclasses, re-exported to callers.",
+            "kind": "uses",
+            "from": "COM-007",
+            "to": "COM-012",
+            "reliesOn": ["IF-013", "REQ-045"]
+        },
+        {
+            "id": "REL-017",
+            "label": "Storage raises lock timeouts",
+            "summary": "A write that cannot take the lock in time fails with LockTimeoutError.",
+            "kind": "uses",
+            "from": "COM-005",
+            "to": "COM-012",
+            "reliesOn": ["IF-013"]
         }
     ],
     "actors": [
@@ -320,57 +372,65 @@
         {
             "id": "REQ-004",
             "label": "Git-like project discovery",
-            "summary": "The project is found by walking up from the current directory to the nearest project marker.",
+            "summary": "The project can be found by walking up from the current directory to the nearest project marker; this is a convenience, never the only way.",
             "category": "usability",
-            "verifiedBy": ["REQ-012"]
+            "verifiedBy": ["REQ-012"],
+            "notes": "Waits on the table locations feature."
         },
         {
             "id": "REQ-005",
-            "label": "Config overrides data dir",
-            "summary": "A project config file can set where table data lives; otherwise a default data directory is used.",
+            "label": "Table location set at definition",
+            "summary": "Every table is given a location when it is defined. How locations are chosen (repo, gitignored, home directory) is a later feature.",
             "category": "usability",
-            "verifiedBy": ["REQ-015"]
+            "verifiedBy": [],
+            "resources": ["RES-003"],
+            "notes": "Choosing locations waits on the table locations feature."
         },
         {
             "id": "REQ-006",
             "label": "CLI read/write parity with lib",
             "summary": "The CLI can select, insert, update and delete with the same filtering, ordering, pagination and validation semantics as the lib.",
             "category": "functional",
-            "verifiedBy": ["REQ-017"]
+            "verifiedBy": ["REQ-017"],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "REQ-007",
             "label": "No build step for CLI",
             "summary": "The CLI never imports, compiles or code-generates from user code: no TS loader, works in any language ecosystem.",
             "category": "usability",
-            "notes": "Consequence: the CLI only touches tables materialized at least once by the lib or created via `quadro create`.",
+            "notes": "Waits on the generic CLI feature. The CLI only works with tables already created by code; it never creates tables or changes shapes.",
             "verifiedBy": ["REQ-026"]
         },
         {
             "id": "REQ-008",
-            "label": "Table file is a plain row array",
-            "summary": "A table's data file contains exactly a JSON array of rows, with no envelope or metadata mixed in.",
+            "label": "Canonical sorted row array",
+            "summary": "A table file holds only a pretty-printed JSON array of rows sorted by id, object keys sorted at every depth, so equal data gives equal bytes.",
             "category": "interoperability",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Ids, keys and enum values sort by code point; arrays inside json values keep their order.",
+            "resources": ["RES-003"]
         },
         {
             "id": "REQ-009",
-            "label": "Serializable shapes only",
-            "summary": "Shapes using morphs (.pipe), .narrow predicates or cyclic scopes are rejected at definition time with UnserializableShapeError.",
+            "label": "Fixed column type vocabulary",
+            "summary": "Columns use only the built-in types (text, integer, real, boolean, enum, json, date, datetime, datetime-tz, timestamp), each optionally nullable.",
             "category": "functional",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "resources": ["RES-003"]
         },
         {
             "id": "REQ-010",
-            "label": "Typed errors with stable codes",
-            "summary": "All errors extend QuadroError and carry a stable `code` (ShapeMismatch, CorruptTable, Validation, LockTimeout, ...).",
+            "label": "Typed errors with names and codes",
+            "summary": "Every error extends QuadroError with a literal name equal to its class name, a stable code and structured fields; IF-013 lists the eight v0 classes.",
             "category": "usability",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Names, codes and listed fields are the contract, message text is not. Later versions may add codes, so callers need a fallback. File-system errors propagate as Node errors with table and path added."
         },
         {
             "id": "REQ-011",
-            "label": "ESM package, arktype as peer",
-            "summary": "Published as ESM for Node >= 22 with .d.ts types, external deps, and arktype as a peer dependency.",
+            "label": "ESM package, zero runtime deps",
+            "summary": "Published as ESM for Node >= 22 with .d.ts types, a single \".\" export and zero runtime dependencies: node: built-ins only.",
             "category": "packaging",
             "verifiedBy": []
         },
@@ -379,34 +439,37 @@
             "label": "Root marker walk-up",
             "summary": "Walking up from the start dir, the first dir containing quadro.config.json or .quadro/ is the project root.",
             "category": "functional",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the table locations feature."
         },
         {
             "id": "REQ-013",
-            "label": "Lib falls back to cwd",
-            "summary": "With no project found (and no `root` option), the lib uses cwd as root and creates .quadro/ lazily on first write.",
+            "label": "No implicit location fallback",
+            "summary": "qudata never resolves paths from process.cwd(), environment variables or a project walk; the definition's absolute location is the only input.",
             "category": "usability",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "resources": ["RES-003"]
         },
         {
             "id": "REQ-014",
             "label": "CLI requires a project",
             "summary": "If no project root is found, the CLI fails with ProjectNotFoundError instead of creating one.",
             "category": "functional",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI and table locations features."
         },
         {
             "id": "REQ-015",
             "label": "Config resolution and validation",
             "summary": "dataDir defaults to '.quadro' and is resolved relative to the config file; an invalid config raises InvalidConfigError.",
             "category": "functional",
-            "notes": "A JSON Schema for the config is published (config.schema.json) for editor autocompletion.",
+            "notes": "Waits on the table locations feature. A JSON Schema for the config is published (config.schema.json) for editor autocompletion.",
             "verifiedBy": []
         },
         {
             "id": "REQ-016",
             "label": "Pure engine",
-            "summary": "The engine is pure (rows, plan) -> rows functions covering filter, sort, project, paginate and patch, with no I/O.",
+            "summary": "The engine is pure (shape, rows, plan) functions for filter, sort, project, paginate and write application: no node: imports, clock or randomness.",
             "category": "testability",
             "verifiedBy": []
         },
@@ -415,57 +478,63 @@
             "label": "Single QueryPlan for all callers",
             "summary": "Typed builder, untyped builder and CLI compile to the same QueryPlan and run the same engine.",
             "category": "functional",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "The untyped builder and the CLI wait on the generic CLI feature."
         },
         {
             "id": "REQ-018",
             "label": "Lock-free validated reads",
-            "summary": "Reads take no lock; a missing table reads as []; schema is checked and rows validated, else CorruptTableError.",
+            "summary": "Reads take no lock (except to create a missing table); stored shape and whole file are checked on every read, else ShapeMismatchError / CorruptTableError.",
             "category": "functional",
             "verifiedBy": []
         },
         {
             "id": "REQ-019",
             "label": "Atomic write sequence",
-            "summary": "Write: lock, re-read, apply, validate touched rows, write temp file, fsync, rename over table, release lock.",
+            "summary": "Write: lock, re-read and check, apply, validate touched rows, write a temp file in the table's own directory, rename it over the table, release.",
             "category": "availabilityAndReliability",
             "verifiedBy": []
         },
         {
             "id": "REQ-020",
-            "label": "Schema written once, checked on open",
-            "summary": "Schema file is written only at table creation; on open the shape is compared structurally, mismatch -> ShapeMismatchError.",
+            "label": "Stored shape must match definition",
+            "summary": "On every access the stored shape must exactly equal the definition, defaults included; any difference is ShapeMismatchError and nothing is written.",
             "category": "availabilityAndReliability",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Shape changes wait on the migrations feature. A stored format newer than the library is also a ShapeMismatchError.",
+            "resources": ["RES-003"]
         },
         {
             "id": "REQ-021",
-            "label": "Exclusive lockfile with timeout",
-            "summary": "Lock is created exclusively (open 'wx') holding {pid, host, createdAt}; jittered retry until lockTimeoutMs (default 5000).",
+            "label": "Exclusive lock file, timeout error",
+            "summary": "Writers take an exclusively created lock file holding the owner process id and creation time; if not acquired in time, LockTimeoutError.",
             "category": "availabilityAndReliability",
-            "notes": "On timeout: LockTimeoutError.",
-            "verifiedBy": []
+            "notes": "Waits up to 5 s. The error gives the lock path, plus its age and the holder's process id when readable. Retry interval: pending build. Removing the time limit and serving waiting processes in order from a queue are both deferred (no-lock-timeout and write-queue in the quadro v0 scope).",
+            "verifiedBy": [],
+            "resources": ["RES-003"]
         },
         {
             "id": "REQ-022",
-            "label": "Stale lock recovery",
-            "summary": "A lock older than N seconds whose owning pid is dead is considered stale and stolen.",
+            "label": "Locks never removed by quadro",
+            "summary": "quadro never removes another writer's lock; a lock left by a crashed process is deleted by hand, and reads keep working meanwhile.",
             "category": "availabilityAndReliability",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "resources": ["RES-003"]
         },
         {
             "id": "REQ-023",
             "label": "Type-narrowed queries",
-            "summary": "select(cols) narrows the result type; where value types are tied to column and operator (in -> R[K][], like -> strings).",
+            "summary": "select(cols) narrows the result type; where operators and values are typed per column type (like text-only, is/is not only on nullable, json not orderable).",
             "category": "usability",
             "verifiedBy": []
         },
         {
             "id": "REQ-024",
-            "label": "Instantiate by defining",
-            "summary": "The first write to a table that does not exist creates both its data file and its schema file from the code shape.",
+            "label": "Created on first access",
+            "summary": "The first read or write of a table that does not exist creates it empty, with its stored shape, at its location.",
             "category": "usability",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "resources": ["RES-003"]
         },
         {
             "id": "REQ-025",
@@ -477,29 +546,214 @@
         {
             "id": "REQ-026",
             "label": "Shape from stored schema",
-            "summary": "openTable rehydrates the row type from the stored schema file and works only on materialized tables.",
+            "summary": "The untyped entry point takes the row shape from the stored schema file and works only on materialized tables.",
             "category": "functional",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "REQ-027",
             "label": "JSON output, coded errors",
             "summary": "Output is JSON by default (--table for pretty); errors print code and message and exit with status 1.",
             "category": "usability",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "REQ-028",
             "label": "Guarded unfiltered delete",
             "summary": "`quadro delete` refuses to run without any -w filter unless --all is passed.",
             "category": "security",
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "REQ-029",
             "label": "Single-file zero-dep bundle",
             "summary": "The CLI ships as a single bundled file with shebang, including qudata and its deps, with zero runtime dependencies.",
             "category": "packaging",
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
+        },
+        {
+            "id": "REQ-030",
+            "label": "Required unique text id",
+            "summary": "Every row has a non-null text id, unique in its table, supplied by the caller or by a uuid() default the definition declares; never otherwise generated.",
+            "notes": "Docs should recommend random ids (uuid()): time-ordered ids make concurrent inserts conflict in git.",
+            "resources": ["RES-003"],
+            "category": "functional",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-031",
+            "label": "Rows hold exactly the declared keys",
+            "summary": "Stored rows contain every declared column and nothing else; undeclared keys are always rejected.",
+            "resources": ["RES-003"],
+            "category": "functional",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-032",
+            "label": "Null for empty values",
+            "summary": "A column with no value is stored as null; on insert an omitted column takes its default, else null if nullable, else it is a validation error.",
+            "resources": ["RES-003"],
+            "category": "functional",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-033",
+            "label": "Own versioned stored shape format",
+            "summary": "The shape stored beside the data uses quadro's own canonical format with a format version, not a dependency's internal form.",
+            "notes": "A JSON Schema can be generated from it later.",
+            "resources": ["RES-003"],
+            "category": "interoperability",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-034",
+            "label": "Whole-file validation, cached",
+            "summary": "One compiled validator runs over the whole file, finds bad rows only on failure, and skips files whose exact bytes are unchanged (never by mtime/size).",
+            "resources": ["RES-003"],
+            "category": "performance",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-035",
+            "label": "Code is the source of truth",
+            "summary": "The table definition in code is authoritative; only the library writes the stored shape, and tools never change it.",
+            "resources": ["RES-003"],
+            "category": "functional",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-036",
+            "label": "Upgrades never break tables",
+            "summary": "A dependency upgrade must never make existing tables unreadable.",
+            "resources": ["RES-003"],
+            "category": "availabilityAndReliability",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-037",
+            "label": "Literal and built-in column defaults",
+            "summary": "A column may declare a default: a literal valid for its type, or now() (timestamp, datetime, datetime-tz), today() (date), uuid() (text).",
+            "notes": "Defaults fill omitted columns on insert only, under the lock; never on update or on stored rows. now()/today() read the clock once per call; uuid() is per row.",
+            "resources": ["RES-003"],
+            "category": "functional",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-038",
+            "label": "Defaults are part of the shape",
+            "summary": "Defaults are stored in the shape as { kind: 'value', value } or { kind: 'builtin', name }; changing, adding or removing one is a shape mismatch.",
+            "notes": "Definitions are immutable once a table exists. The tag reserves { kind: 'custom' }, which waits on the custom functions feature.",
+            "resources": ["RES-003"],
+            "category": "availabilityAndReliability",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-039",
+            "label": "Validated definition, no I/O",
+            "summary": "defineTable is synchronous with no I/O; an invalid name, location, id column, type string, enum or default throws InvalidDefinitionError listing every problem.",
+            "notes": "Also checked at the type level so most mistakes fail compilation first.",
+            "category": "functional",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-040",
+            "label": "Per-call atomicity, filters under lock",
+            "summary": "Each write call is atomic; update and delete filters run on the file re-read under the lock, so the returned count works as a compare-and-set.",
+            "category": "availabilityAndReliability",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-041",
+            "label": "Explicit whole-table writes",
+            "summary": "update and delete require where() or an explicit .all(); execute without either is a type error and an InvalidQueryError.",
+            "category": "security",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-042",
+            "label": "SQL null semantics",
+            "summary": "A comparison other than is / is not with a null cell is unknown and never matches; not() keeps it unknown, so != and not(=) exclude null rows.",
+            "category": "functional",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-043",
+            "label": "Deterministic ordering",
+            "summary": "Results are ordered by orderBy keys then id ascending; datetime-tz compares by instant, nulls last ascending and first descending.",
+            "category": "functional",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-044",
+            "label": "Returned rows are copies",
+            "summary": "Query results are fresh plain objects in declaration key order; mutating them changes nothing stored.",
+            "category": "functional",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-045",
+            "label": "All-or-nothing, complete error reports",
+            "summary": "A failing write writes nothing, and its ValidationError / DuplicateIdError lists every failing row, not just the first.",
+            "category": "usability",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-046",
+            "label": "One-way module imports",
+            "summary": "Table API imports shape, engine and storage; engine and storage never import the table API or each other; all may import errors.",
+            "category": "maintainability",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-047",
+            "label": "Internal seams keyed on stored shape",
+            "summary": "Storage, the access check and the engine take the canonical Shape, never the TS definition, so a table can later open from its .schema.json.",
+            "category": "maintainability",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-048",
+            "label": "One validation path per shape",
+            "summary": "A single compiled validator per shape serves the access check, insert and update; there is no second validator and no third-party shape library.",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-049",
+            "label": "Storage layout stays private",
+            "summary": "File names, layout and lock format are never exported, so the layout can change without API changes.",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-050",
+            "label": "In-process write queue",
+            "summary": "Writes from one process to the same table queue in memory before taking the file lock, so two handles never contend on their own lock.",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-051",
+            "label": "Whole-file reads and writes",
+            "summary": "Each call reads, and each write rewrites, the whole table file; no indexes or partial writes in v0.",
+            "category": "performance",
+            "verifiedBy": [],
+            "notes": "The practical table size limit is not measured, and files near Node's string limit (about 512 MB) cannot be parsed whole: both wait on the performance session."
+        },
+        {
+            "id": "REQ-052",
+            "label": "Missing file rebuilt, rows kept",
+            "summary": "If one of a table's two files is missing, quadro rebuilds it under the lock: an empty table file, or the shape once every row validates; else CORRUPT_TABLE.",
+            "notes": "Existing rows are never changed or discarded.",
+            "category": "availabilityAndReliability",
+            "verifiedBy": []
+        },
+        {
+            "id": "REQ-053",
+            "label": "Empty filter groups rejected",
+            "summary": "An empty and([]) or or([]) group is an InvalidQueryError on select, update and delete.",
+            "category": "security",
             "verifiedBy": []
         }
     ],
@@ -507,46 +761,47 @@
         {
             "id": "UC-001",
             "label": "Define a table and insert rows",
-            "summary": "Developer defines a shape in code, creates a table handle and inserts rows; the table is materialized on first write.",
+            "summary": "Developer defines a table with defineTable and inserts rows; the table is created on first access and omitted columns are filled.",
             "actors": ["ACT-001"],
             "steps": [
                 {
-                    "action": "App developer calls createTable(name, shape) and insert(rows).execute()",
+                    "action": "App developer calls defineTable({ name, location, columns }) and insert(rows).execute()",
                     "branches": [
                         {
-                            "action": "qudata rejects an unserializable shape with UnserializableShapeError"
+                            "action": "qudata throws InvalidDefinitionError at defineTable for an invalid definition"
                         }
                     ],
                     "next": {
-                        "action": "qudata discovers the project and acquires the table lock",
+                        "action": "qudata acquires the table lock",
                         "branches": [
                             {
                                 "action": "qudata fails with LockTimeoutError if the lock is not acquired in time"
                             }
                         ],
                         "next": {
-                            "action": "qudata creates the data and schema files if the table does not exist, otherwise compares shapes",
+                            "action": "qudata creates the table empty with its stored shape if it does not exist, otherwise checks shape and file",
                             "branches": [
                                 {
-                                    "action": "qudata raises ShapeMismatchError and writes nothing"
+                                    "action": "qudata raises ShapeMismatchError or CorruptTableError and writes nothing"
                                 }
                             ],
                             "next": {
-                                "action": "qudata validates the rows and atomically writes the table",
+                                "action": "qudata fills omitted columns with their defaults or null and validates every new row",
                                 "branches": [
                                     {
-                                        "action": "qudata raises ValidationError and writes nothing"
+                                        "action": "qudata raises ValidationError or DuplicateIdError listing every failing row and writes nothing"
                                     }
                                 ],
                                 "next": {
-                                    "action": "qudata returns { inserted }"
+                                    "action": "qudata writes the sorted table file atomically and returns { inserted }"
                                 }
                             }
                         }
                     }
                 }
             ],
-            "verifiedBy": []
+            "verifiedBy": [],
+            "resources": ["RES-004"]
         },
         {
             "id": "UC-002",
@@ -555,15 +810,18 @@
             "actors": ["ACT-001"],
             "steps": [
                 {
-                    "action": "App developer builds select(cols).where(...).orderBy(...).limit(...) and calls execute",
+                    "action": "App developer builds selectAll() or select(cols).where(...).orderBy(...).limit(...) and calls execute",
                     "next": {
                         "action": "qudata reads the table without locking, checks the schema and validates rows",
                         "branches": [
                             {
-                                "action": "qudata returns [] for a missing table"
+                                "action": "qudata creates a missing table empty with its stored shape and returns []"
                             },
                             {
                                 "action": "qudata raises ShapeMismatchError or CorruptTableError"
+                            },
+                            {
+                                "action": "qudata raises InvalidQueryError for a malformed filter value or paging argument"
                             }
                         ],
                         "next": {
@@ -577,41 +835,66 @@
                     }
                 }
             ],
-            "verifiedBy": []
+            "verifiedBy": [],
+            "resources": ["RES-004"]
         },
         {
             "id": "UC-003",
             "label": "Update rows (lib)",
-            "summary": "Developer patches rows matching a filter; changes are validated and written atomically.",
+            "summary": "Developer patches rows matching a filter (or .all()); the filter runs under the lock, so it works as a compare-and-set.",
             "actors": ["ACT-001"],
             "steps": [
                 {
-                    "action": "App developer calls update().set(patch).where(...).execute()",
+                    "action": "App developer calls update().set(patch).where(...) or .all(), then execute()",
                     "next": {
-                        "action": "qudata locks, re-reads, applies the patch and validates touched rows",
+                        "action": "qudata locks, re-reads and checks the file, evaluates the filter on it, applies the patch and validates changed rows",
                         "branches": [
                             {
-                                "action": "qudata raises ValidationError, ShapeMismatchError or LockTimeoutError and writes nothing"
+                                "action": "qudata raises ValidationError, ShapeMismatchError, CorruptTableError or LockTimeoutError and writes nothing"
                             }
                         ],
                         "next": {
-                            "action": "qudata atomically writes the table and returns { updated }"
+                            "action": "qudata atomically writes the table and returns { updated }",
+                            "branches": [
+                                {
+                                    "action": "App developer sees updated = 0 when a precondition in the filter no longer holds (someone else got there first)"
+                                }
+                            ]
                         }
-                    }
+                    },
+                    "branches": [
+                        {
+                            "action": "qudata raises InvalidQueryError when neither where() nor all() was given"
+                        }
+                    ]
                 }
             ],
-            "verifiedBy": []
+            "verifiedBy": [],
+            "resources": ["RES-004"]
         },
         {
             "id": "UC-004",
             "label": "Delete rows (lib)",
-            "summary": "Developer deletes rows matching a filter; the table is rewritten atomically.",
+            "summary": "Developer deletes rows matching a filter, or all rows with an explicit .all(); the table is rewritten atomically.",
             "actors": ["ACT-001"],
             "steps": [
                 {
-                    "action": "App developer calls delete().where(...).execute()",
+                    "action": "App developer calls delete().where(...) or delete().all(), then execute()",
+                    "branches": [
+                        {
+                            "action": "qudata raises InvalidQueryError when neither where() nor all() was given"
+                        }
+                    ],
                     "next": {
-                        "action": "qudata locks, re-reads, removes matching rows and atomically writes the table",
+                        "action": "qudata locks, re-reads and checks the file, removes matching rows and atomically writes the table",
+                        "branches": [
+                            {
+                                "action": "qudata raises ShapeMismatchError, CorruptTableError or LockTimeoutError and writes nothing"
+                            },
+                            {
+                                "action": "qudata writes nothing when no row matches"
+                            }
+                        ],
                         "next": {
                             "action": "qudata returns { deleted }"
                         }
@@ -644,7 +927,8 @@
                     }
                 }
             ],
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI and table locations features."
         },
         {
             "id": "UC-006",
@@ -660,7 +944,8 @@
                     }
                 }
             ],
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "UC-007",
@@ -672,7 +957,7 @@
                 {
                     "action": "CLI user runs `quadro select <table>` with filter and paging options",
                     "next": {
-                        "action": "quadro parses -w expressions (ANDed) and builds a query plan via openTable",
+                        "action": "quadro parses -w expressions (ANDed) and builds a query plan via the untyped entry point",
                         "next": {
                             "action": "quadro prints matching rows as JSON (or a table with --table)",
                             "branches": [
@@ -684,7 +969,8 @@
                     }
                 }
             ],
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "UC-008",
@@ -708,7 +994,8 @@
                     }
                 }
             ],
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "UC-009",
@@ -732,7 +1019,8 @@
                     }
                 }
             ],
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "UC-010",
@@ -753,69 +1041,52 @@
                     }
                 }
             ],
-            "verifiedBy": []
-        },
-        {
-            "id": "UC-011",
-            "label": "Create a table (CLI)",
-            "summary": "CLI user materializes a new table from an arktype definition given as JSON.",
-            "actors": ["ACT-002"],
-            "steps": [
-                {
-                    "action": "CLI user runs `quadro create <table> --shape <arktype-def-json>`",
-                    "next": {
-                        "action": "quadro validates the shape and writes an empty data file plus its schema file",
-                        "branches": [
-                            {
-                                "action": "quadro prints an error and exits 1 for an invalid or unserializable shape"
-                            }
-                        ]
-                    }
-                }
-            ],
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
         }
     ],
     "interfaces": [
         {
             "id": "IF-001",
-            "label": "Table API (createTable)",
-            "summary": "createTable(name, shape, options?) -> Table<R> with select/insert/update/delete builders, where/orderBy/limit/offset, execute*.",
-            "resources": ["RES-001"],
+            "label": "defineTable",
+            "summary": "defineTable({ name, location, columns }) -> Table<Columns>: sync, no I/O; handle exposes name, location, columns and the query starters.",
+            "resources": ["RES-004"],
             "protocol": {
                 "name": "TypeScript API",
-                "additionalSpecs": "Operators: = != < <= > >= in, not in, like, is, is not. where also takes an expression builder (and/or/not). TableOptions: root?, lockTimeoutMs? (default 5000). Results: rows, { inserted }, { updated }, { deleted }. See docs/plan.md §3."
+                "additionalSpecs": "Column spec: type string or { type, default }; default a literal or now() / today() / uuid() markers exported by the library. columns must include id as non-nullable text. Throws InvalidDefinitionError listing every problem (name not filename-safe, location not an absolute directory, bad id column, type string, enum or default). Inferred Row (every key, nullable as | null) and Insertable (nullable and defaulted columns omittable). Starters: selectAll, select, insert, update, delete. No query method takes a location; two handles for the same table behave as one."
             },
             "verifiedBy": []
         },
         {
             "id": "IF-002",
-            "label": "Untyped table API (openTable)",
-            "summary": "openTable(name, { root }) -> same builder with Row = Record<string, unknown>, shape taken from the stored schema.",
+            "label": "Untyped table API",
+            "summary": "Open-from-stored-shape entry point: the same builders with Row = Record<string, unknown>, shape taken from the stored schema.",
             "protocol": {
                 "name": "TypeScript API"
             },
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature. Signature not designed yet."
         },
         {
             "id": "IF-003",
             "label": "CLI commands",
-            "summary": "`quadro` subcommands: tables, schema, select, insert, update, delete, create. JSON output, exit 1 on error.",
+            "summary": "`quadro` subcommands: tables, schema, select, insert, update, delete. JSON output, exit 1 on error. A separate feature; never creates tables.",
             "resources": ["RES-001"],
             "protocol": {
                 "name": "argv / stdio",
-                "additionalSpecs": "select <t> [-w expr]... [--select a,b] [--order col:dir] [--limit n] [--offset n]; insert <t> <json|->; update <t> --set <json> [-w]...; delete <t> [-w]... [--all]; create <t> --shape <json>. -w: '<col> <op> <value>', value JSON or bare string, multiple ANDed. --table for pretty output."
+                "additionalSpecs": "select <t> [-w expr]... [--select a,b] [--order col:dir] [--limit n] [--offset n]; insert <t> <json|->; update <t> --set <json> [-w]...; delete <t> [-w]... [--all]. -w: '<col> <op> <value>', value JSON or bare string, multiple ANDed. --table for pretty output."
             },
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the generic CLI feature."
         },
         {
             "id": "IF-004",
             "label": "On-disk table format",
-            "summary": "In the data dir: <name>.json (JSON array of rows), <name>.schema.json (serialized arktype shape), <name>.json.lock (only during writes).",
-            "resources": ["RES-001"],
+            "summary": "At the table's location: <name>.json (sorted, pretty row array), <name>.schema.json (quadro's own shape format), <name>.json.lock (while writing).",
+            "resources": ["RES-003", "RES-005"],
             "protocol": {
                 "name": "filesystem (JSON files)",
-                "additionalSpecs": "Lock file content: { pid, host, createdAt }. Data file is replaced by atomic rename; schema file written once on creation."
+                "additionalSpecs": "Lock file created exclusively, holding the owner process id and creation time. Data file is replaced by atomic rename. Schema file { format: 1, columns: { name: { type, nullable, values?, default? } } } written when the table is created; default tagged { kind: 'value', value } or { kind: 'builtin', name: 'now' | 'today' | 'uuid' }. Canonical: two-space indentation, rows sorted by id, object keys in both files sorted by code point at every depth, enum values sorted; arrays inside json values keep their order."
             },
             "verifiedBy": []
         },
@@ -827,7 +1098,8 @@
                 "name": "filesystem (JSON file)",
                 "additionalSpecs": "{ \"$schema\"?: string, \"dataDir\"?: string }. JSON Schema published at @quapps/qudata/config.schema.json."
             },
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the table locations feature."
         },
         {
             "id": "IF-006",
@@ -836,42 +1108,80 @@
             "protocol": {
                 "name": "TypeScript API"
             },
-            "verifiedBy": []
+            "verifiedBy": [],
+            "notes": "Waits on the table locations feature."
         },
         {
             "id": "IF-007",
             "label": "QueryPlan engine",
-            "summary": "Pure functions (rows, plan) -> rows over a QueryPlan describing filter, sort, projection, pagination and patch.",
+            "summary": "Pure runSelect(shape, rows, plan) and applyWrite(shape, rows, plan) -> { rows, changed, count } over a plain serializable QueryPlan.",
             "protocol": {
                 "name": "TypeScript API (internal)"
-            },
-            "verifiedBy": []
-        },
-        {
-            "id": "IF-008",
-            "label": "Lock API",
-            "summary": "Acquire/release an exclusive per-table write lock with timeout; raises LockTimeoutError.",
-            "protocol": {
-                "name": "TypeScript API (internal)"
-            },
-            "verifiedBy": []
-        },
-        {
-            "id": "IF-009",
-            "label": "arktype JSON serialization",
-            "summary": "Canonical JSON node of a type (t.json), rebuild from it (type.schema(json)), structural equality (t.equals).",
-            "notes": "Round-trip fidelity for supported constructs is gated by Spike #1 (milestone 2).",
-            "protocol": {
-                "name": "TypeScript API"
             },
             "verifiedBy": []
         },
         {
             "id": "IF-010",
             "label": "Table store API",
-            "summary": "Internal: list tables, create a table from a shape, read rows with schema check, and locked atomic write with a mutation.",
+            "summary": "Internal, keyed by (location, name): readShape and readRows (raw bytes), create(shape, checkRows?) and withWriteLock(fn) re-reading and rewriting the files once.",
             "protocol": {
                 "name": "TypeScript API (internal)"
+            },
+            "verifiedBy": [],
+            "notes": "withWriteLock waits up to 5 s for the lock (REQ-021); retry interval: pending build."
+        },
+        {
+            "id": "IF-011",
+            "label": "Column definition strings",
+            "summary": "Columns are declared as strings such as \"text\", \"integer | null\" or \"'todo' | 'done'\", or as { type, default }; TypeScript infers the row type.",
+            "resources": ["RES-003"],
+            "protocol": {
+                "name": "TypeScript API",
+                "additionalSpecs": "Types: text, integer (safe integer), real (finite), boolean, enum (literal union, at least one value, unique, stored as text), json (any JSON value but a top-level null), date (ISO YYYY-MM-DD), datetime (YYYY-MM-DDTHH:mm:ss, optional fraction of exactly 3 digits, no offset), datetime-tz (the same plus Z or ±HH:mm), timestamp (integer ms since the Unix epoch). Any type may add `| null`. TS: text/date/datetime/datetime-tz -> string; integer/real/timestamp -> number; boolean; enum -> literal union; json -> JSON value; nullable adds | null. Defaults: literal valid for the type (null only if nullable, json deep-copied per row) or now() on timestamp/datetime/datetime-tz, today() on date, uuid() on text. A default on a type it does not fit is InvalidDefinitionError."
+            },
+            "verifiedBy": [],
+            "notes": "Time of day, exact decimals and nested objects outside json are deferred."
+        },
+        {
+            "id": "IF-012",
+            "label": "Row filter (where)",
+            "summary": "Typed where clause shared by select, update, delete: where(col, op, value) or where(eb => ...) with eb.and / eb.or / eb.not; repeated calls AND.",
+            "protocol": {
+                "name": "TypeScript API",
+                "additionalSpecs": "Operators: = != in, not in on all but json (empty in matches nothing, empty not in every non-null); < <= > >= on ordered types; like, not like on text (% _ wildcards, case-sensitive, \\ escape); is, is not (null only) on nullable and json. eb.and([]) / eb.or([]) empty is InvalidQueryError. Null comparisons are unknown and not() keeps them unknown. datetime-tz compares by instant. Values validated at execute, else InvalidQueryError. Builds a plain serializable tree."
+            },
+            "verifiedBy": []
+        },
+        {
+            "id": "IF-013",
+            "label": "Error contract",
+            "summary": "Exported QuadroError subclasses with literal names, stable codes and structured fields; a failed call never writes.",
+            "resources": ["RES-004"],
+            "protocol": {
+                "name": "TypeScript API",
+                "additionalSpecs": "Each entry: class, code (fields); name is the class name. InvalidDefinitionError INVALID_DEFINITION (problems); ShapeMismatchError SHAPE_MISMATCH (table, differences, storedFormat); CorruptTableError CORRUPT_TABLE (table, file, rows of { index, id?, issues }); ValidationError VALIDATION (table, rows of { index, id?, issues }); DuplicateIdError DUPLICATE_ID (table, ids); InvalidQueryError INVALID_QUERY (reason); LockTimeoutError LOCK_TIMEOUT (table, lock path, holder pid and age when readable); NoResultError NO_RESULT (table). File-system errors propagate as Node errors with table and path added, not wrapped. QuadroError types name and code as unions of all values; instanceof on a subclass gives its fields."
+            },
+            "verifiedBy": []
+        },
+        {
+            "id": "IF-014",
+            "label": "Select query",
+            "summary": "selectAll() / select(cols) chain with where, orderBy(col, dir), limit, offset; execute, executeTakeFirst, executeTakeFirstOrThrow.",
+            "resources": ["RES-004"],
+            "protocol": {
+                "name": "TypeScript API",
+                "additionalSpecs": "execute(): Promise<Out[]>; executeTakeFirst(): Promise<Out | undefined>; executeTakeFirstOrThrow(): Promise<Out> (NoResultError). orderBy(col, 'asc' | 'desc' = 'asc') repeatable, then id ascending. select([]) and orderBy on json are type errors; limit/offset non-negative integers, else InvalidQueryError. Building is sync and immutable; no lock on read."
+            },
+            "verifiedBy": []
+        },
+        {
+            "id": "IF-015",
+            "label": "Write queries",
+            "summary": "insert(row | rows).execute(); update().set(patch).where(...) | .all() .execute(); delete().where(...) | .all() .execute().",
+            "resources": ["RES-004"],
+            "protocol": {
+                "name": "TypeScript API",
+                "additionalSpecs": "Results { inserted }, { updated }, { deleted }. Insert takes Insertable, no upsert; ValidationError / DuplicateIdError list every failing row. set takes a non-empty partial of non-id columns. execute typed only after where() or all(), else InvalidQueryError at runtime. No-op writes leave the file untouched; deleting all rows keeps the table."
             },
             "verifiedBy": []
         }
@@ -882,7 +1192,8 @@
             "label": "Design plan",
             "summary": "v0 design plan: self-describing tables, discovery, data layer API, CLI, repo setup, milestones, decisions log.",
             "type": "document",
-            "location": "docs/plan.md"
+            "location": "docs/plan.md",
+            "notes": "Reference material: where it differs from the quadro v0 LETS session (RES-003), the session holds."
         },
         {
             "id": "RES-002",
@@ -890,6 +1201,30 @@
             "summary": "Repo overview, rules and coding conventions (Biome, ESM, Node >= 22, Vitest).",
             "type": "document",
             "location": "CLAUDE.md"
+        },
+        {
+            "id": "RES-003",
+            "label": "quadro v0 LETS session",
+            "summary": "LETS session for quadro v0 (feature 5dg82): scope, data model and service design, architecture, plan and decision log.",
+            "notes": "Local only: LETS session data is not synced to any remote.",
+            "type": "document",
+            "location": ".lets/active/5dg82-quadro-v0/"
+        },
+        {
+            "id": "RES-004",
+            "label": "qudata v0 API examples",
+            "summary": "Usage examples for the v0 contract: define with defaults, read, write, compare-and-set, errors.",
+            "notes": "Local only: LETS session data is not synced to any remote.",
+            "type": "document",
+            "location": ".lets/active/5dg82-quadro-v0/api-examples.md"
+        },
+        {
+            "id": "RES-005",
+            "label": "Table ERD",
+            "summary": "Conceptual model of one table: the definition in code and the three files it governs (shape, data, lock), with defaults.",
+            "notes": "Mermaid erDiagram under diagrams in the LETS design file. Local only.",
+            "type": "diagram",
+            "location": ".lets/active/5dg82-quadro-v0/design.json"
         }
     ],
     "tests": [],
@@ -897,9 +1232,8 @@
         {
             "id": "D-001",
             "label": "Self-describing tables",
-            "summary": "Each table stores its serialized shape next to its rows so the CLI can validate without importing user code or a build step.",
-            "resources": ["RES-001"],
-            "notes": "Rejected: (a) CLI imports a quadro.schema.ts via jiti/tsx - needs a loader and a schema-module convention, breaks 'just define it' and outside-repo use; (b) infer shape from data - impossible for empty tables, ambiguous for unions; (c) envelope file { schema, rows } - breaks 'file is an array of rows'. Trade-off: the CLI only touches tables materialized by the lib or via `quadro create`.",
+            "summary": "Each table stores its shape next to its rows, so tools can read and write it without the code that defined it.",
+            "resources": ["RES-001", "RES-003"],
             "references": [
                 "REQ-001",
                 "REQ-007",
@@ -912,10 +1246,17 @@
         },
         {
             "id": "D-002",
-            "label": "Serializable shapes only in v0",
-            "summary": "Shapes must round-trip through arktype JSON: no morphs, narrows or cyclic scopes; rejected at definition time.",
-            "resources": ["RES-001"],
-            "references": ["D-001", "REQ-009", "IF-009", "COM-010"]
+            "label": "Own shape system",
+            "summary": "quadro defines rows with its own small shape system using arktype-style strings; no shape library dependency.",
+            "resources": ["RES-003"],
+            "references": [
+                "D-001",
+                "REQ-009",
+                "REQ-033",
+                "REQ-036",
+                "COM-011",
+                "IF-011"
+            ]
         },
         {
             "id": "D-003",
@@ -927,32 +1268,159 @@
             "id": "D-004",
             "label": "Two packages, CLI bundles lib",
             "summary": "Ship @quapps/qudata (lib) and @quapps/quadro (CLI); the CLI bundles the lib into a single zero-dependency file.",
-            "references": ["COM-002", "COM-009", "REL-001", "REQ-029"]
-        },
-        {
-            "id": "D-005",
-            "label": "'Fence code blocks' = useBlockStatements",
-            "summary": "The 'fence code blocks' convention is enforced with Biome's style/useBlockStatements rule.",
-            "references": ["COM-001", "RES-002"]
+            "references": ["COM-002", "COM-009", "REL-001", "REQ-029"],
+            "notes": "CLI bundling waits on the generic CLI feature."
         },
         {
             "id": "D-006",
-            "label": "Shape mismatch is a hard error",
-            "summary": "In v0 a schema mismatch is a hard error (no migrations); tables have no primary keys or uniqueness constraints.",
-            "references": ["REQ-002", "REQ-020"]
+            "label": "Strict shape match, required ids",
+            "summary": "Any shape mismatch is an error. Rows have a required unique text id, caller-supplied or from a declared uuid() default.",
+            "references": ["REQ-002", "REQ-020", "REQ-030", "REQ-008", "D-020"],
+            "resources": ["RES-003"]
         },
         {
             "id": "D-007",
             "label": "Single-table API, no joins",
-            "summary": "createTable is scoped to one table; multi-table queries and joins are out of scope for now.",
-            "references": ["IF-001", "COM-007"]
+            "summary": "A table handle is scoped to one table; multi-table queries and joins are out of scope for now.",
+            "references": ["IF-001", "COM-007"],
+            "notes": "Joins wait on the joins feature.",
+            "resources": ["RES-003"]
         },
         {
-            "id": "D-008",
-            "label": "One lib until a second consumer",
-            "summary": "Keep config, engine, lock and store in libs/qudata; split only when a second consumer appears, to avoid bundling internal libs.",
-            "resources": ["RES-001"],
-            "references": ["COM-002", "COM-003", "COM-004"]
+            "id": "D-009",
+            "label": "Code is the source of truth",
+            "summary": "The table definition in code is authoritative; the stored shape is a record written only by the library.",
+            "resources": ["RES-003"],
+            "references": ["REQ-035", "REQ-007", "COM-005", "IF-004"]
+        },
+        {
+            "id": "D-010",
+            "label": "Tables created on first access",
+            "summary": "Any first read or write by code creates the table empty with its stored shape; there is no creation step.",
+            "resources": ["RES-003"],
+            "references": ["REQ-024", "UC-001", "D-009"]
+        },
+        {
+            "id": "D-011",
+            "label": "One sorted file per table",
+            "summary": "Each table is one pretty-printed JSON array sorted by id.",
+            "resources": ["RES-003"],
+            "references": ["REQ-008", "IF-004"]
+        },
+        {
+            "id": "D-013",
+            "label": "quadro's own stored shape format",
+            "summary": "The stored shape uses a versioned format of quadro's own, not JSON Schema, so future non-text storage is not tied to it.",
+            "resources": ["RES-003"],
+            "references": ["REQ-033", "IF-004", "D-002"]
+        },
+        {
+            "id": "D-014",
+            "label": "Library-first feature split",
+            "summary": "quadro v0 is the @quapps/qudata library, definitions and operations; generic CLI, migrations and table locations (incl. discovery) are separate features.",
+            "resources": ["RES-003"],
+            "references": [
+                "COM-009",
+                "COM-003",
+                "REQ-004",
+                "REQ-005",
+                "REQ-020",
+                "IF-003",
+                "COM-008",
+                "IF-002",
+                "IF-005",
+                "IF-006"
+            ]
+        },
+        {
+            "id": "D-015",
+            "label": "Own Kysely-like query builder",
+            "summary": "A chained query builder of quadro's own, scoped to one table, with Kysely-like method names, producing a serializable plan for a pure engine.",
+            "resources": ["RES-003"],
+            "references": [
+                "COM-007",
+                "COM-004",
+                "IF-012",
+                "IF-014",
+                "IF-015",
+                "REQ-017"
+            ]
+        },
+        {
+            "id": "D-016",
+            "label": "Per-call atomicity",
+            "summary": "Each write call is the unit of atomicity; update/delete filters run under the lock, so a filtered update is a compare-and-set.",
+            "resources": ["RES-003"],
+            "references": ["REQ-040", "UC-003", "COM-005"]
+        },
+        {
+            "id": "D-017",
+            "label": "No watch API in v0",
+            "summary": "No change notification API in v0: callers re-read. The contract leaves room for table.watch(listener).",
+            "resources": ["RES-003"],
+            "references": ["COM-007", "IF-001"],
+            "notes": "Waits on the watch-tables feature."
+        },
+        {
+            "id": "D-020",
+            "label": "Column defaults stored in the shape",
+            "summary": "Columns may declare a literal or built-in default (now, today, uuid), stored in the shape and part of the exact shape match. Insert only.",
+            "resources": ["RES-003"],
+            "references": [
+                "REQ-037",
+                "REQ-038",
+                "REQ-030",
+                "REQ-020",
+                "IF-011",
+                "IF-004",
+                "COM-011",
+                "D-006"
+            ]
+        },
+        {
+            "id": "D-021",
+            "label": "Custom functions deferred, four rules",
+            "summary": "User constraint/default functions are deferred; the stored format reserves a 'custom' default tag. v0 ships only literals and now/today/uuid.",
+            "resources": ["RES-003"],
+            "references": ["REQ-038", "COM-011", "COM-009"],
+            "notes": "Waits on the custom functions feature."
+        },
+        {
+            "id": "D-022",
+            "label": "Definitions as object literal",
+            "summary": "defineTable takes an object literal; only queries use the chained Kysely-like style.",
+            "resources": ["RES-003"],
+            "references": ["IF-001", "COM-007", "REQ-039"]
+        },
+        {
+            "id": "D-023",
+            "label": "Internal modules keyed on shape",
+            "summary": "All v0 code stays in @quapps/qudata as one-way internal modules; the engine is pure and every internal seam takes the canonical shape.",
+            "resources": ["RES-003"],
+            "references": [
+                "COM-002",
+                "COM-004",
+                "COM-005",
+                "COM-007",
+                "COM-011",
+                "COM-012",
+                "REQ-046",
+                "REQ-047",
+                "REQ-048",
+                "COM-008",
+                "REL-005",
+                "REL-007",
+                "REL-013",
+                "REL-014",
+                "REL-015"
+            ]
+        },
+        {
+            "id": "D-024",
+            "label": "Sorted keys in stored files",
+            "summary": "Both table files list object keys and enum values sorted by code point, so reordering a definition changes nothing on disk.",
+            "resources": ["RES-003"],
+            "references": ["REQ-008", "IF-004", "COM-005", "COM-011", "REQ-044"]
         }
     ]
 }
