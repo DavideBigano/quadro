@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -13,6 +13,11 @@ beforeEach(async () => {
 afterEach(async () => {
     await rm(location, { recursive: true });
 });
+
+/** Reads one of the test table's files as text. */
+function readText(file: string): Promise<string> {
+    return readFile(join(location, file), 'utf8');
+}
 
 /** Defines the table the tests use. */
 function defineTasks() {
@@ -93,4 +98,66 @@ test('an empty insert adds nothing', async () => {
 test('an empty insert creates both files', async () => {
     await defineTasks().insert([]).execute();
     expect(await readdir(location)).toHaveLength(2);
+});
+
+test('insert writes both files in canonical form', async () => {
+    await defineTasks()
+        .insert([
+            { id: 'c', title: 'C', estimate: 3 },
+            { id: 'a', title: 'A', estimate: 1 },
+        ])
+        .execute();
+    expect([
+        await readText('tasks.json'),
+        await readText('tasks.schema.json'),
+    ]).toEqual([
+        `[
+  {
+    "estimate": 1,
+    "id": "a",
+    "title": "A"
+  },
+  {
+    "estimate": 3,
+    "id": "c",
+    "title": "C"
+  }
+]
+`,
+        `{
+  "columns": {
+    "estimate": {
+      "nullable": false,
+      "type": "integer"
+    },
+    "id": {
+      "nullable": false,
+      "type": "text"
+    },
+    "title": {
+      "nullable": false,
+      "type": "text"
+    }
+  },
+  "format": 1
+}
+`,
+    ]);
+});
+
+test('inserting a row between two others only adds its lines', async () => {
+    const tasks = defineTasks();
+    await tasks
+        .insert([
+            { id: 'a', title: 'A', estimate: 1 },
+            { id: 'c', title: 'C', estimate: 3 },
+        ])
+        .execute();
+    const rowsBefore = (await readText('tasks.json')).split('\n');
+    const shapeBefore = await readText('tasks.schema.json');
+    await tasks.insert({ id: 'b', title: 'B', estimate: 2 }).execute();
+    const rowsAfter = (await readText('tasks.json')).split('\n');
+    // one row is 5 lines, and the first one starts on the second line
+    expect(rowsAfter.toSpliced(6, 5)).toEqual(rowsBefore);
+    expect(await readText('tasks.schema.json')).toBe(shapeBefore);
 });
