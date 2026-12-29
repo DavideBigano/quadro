@@ -407,7 +407,7 @@
             "label": "Canonical sorted row array",
             "summary": "A table file holds only a pretty-printed JSON array of rows sorted by id, object keys sorted at every depth, so equal data gives equal bytes.",
             "category": "interoperability",
-            "verifiedBy": [],
+            "verifiedBy": ["T-002", "T-005", "T-006", "T-009"],
             "notes": "Ids, keys and enum values sort by code point; arrays inside json values keep their order.",
             "resources": ["RES-003"]
         },
@@ -424,7 +424,7 @@
             "label": "Typed errors with names and codes",
             "summary": "Every error extends QuadroError with a literal name equal to its class name, a stable code and structured fields; IF-013 lists the eight v0 classes.",
             "category": "usability",
-            "verifiedBy": [],
+            "verifiedBy": ["T-001", "T-006"],
             "notes": "Names, codes and listed fields are the contract, message text is not. Later versions may add codes, so callers need a fallback. File-system errors propagate as Node errors with table and path added."
         },
         {
@@ -533,7 +533,7 @@
             "label": "Created on first access",
             "summary": "The first read or write of a table that does not exist creates it empty, with its stored shape, at its location.",
             "category": "usability",
-            "verifiedBy": [],
+            "verifiedBy": ["T-006", "T-009"],
             "resources": ["RES-003"]
         },
         {
@@ -541,7 +541,7 @@
             "label": "Sync building, async execution",
             "summary": "Query building is synchronous and side-effect free; only execute* methods touch disk.",
             "category": "functional",
-            "verifiedBy": []
+            "verifiedBy": ["T-009"]
         },
         {
             "id": "REQ-026",
@@ -657,7 +657,7 @@
             "summary": "defineTable is synchronous with no I/O; an invalid name, location, id column, type string, enum or default throws InvalidDefinitionError listing every problem.",
             "notes": "Also checked at the type level so most mistakes fail compilation first.",
             "category": "functional",
-            "verifiedBy": []
+            "verifiedBy": ["T-004", "T-008"]
         },
         {
             "id": "REQ-040",
@@ -690,9 +690,9 @@
         {
             "id": "REQ-044",
             "label": "Returned rows are copies",
-            "summary": "Query results are fresh plain objects in declaration key order; mutating them changes nothing stored.",
+            "summary": "Query results are fresh plain objects; mutating them changes nothing stored. Keys are sorted as in the stored file, or follow the order given to select(cols).",
             "category": "functional",
-            "verifiedBy": []
+            "verifiedBy": ["T-007", "T-009"]
         },
         {
             "id": "REQ-045",
@@ -1055,7 +1055,7 @@
                 "name": "TypeScript API",
                 "additionalSpecs": "Column spec: type string or { type, default }; default a literal or now() / today() / uuid() markers exported by the library. columns must include id as non-nullable text. Throws InvalidDefinitionError listing every problem (name not filename-safe, location not an absolute directory, bad id column, type string, enum or default). Inferred Row (every key, nullable as | null) and Insertable (nullable and defaulted columns omittable). Starters: selectAll, select, insert, update, delete. No query method takes a location; two handles for the same table behave as one."
             },
-            "verifiedBy": []
+            "verifiedBy": ["T-008"]
         },
         {
             "id": "IF-002",
@@ -1138,7 +1138,7 @@
                 "name": "TypeScript API",
                 "additionalSpecs": "Types: text, integer (safe integer), real (finite), boolean, enum (literal union, at least one value, unique, stored as text), json (any JSON value but a top-level null), date (ISO YYYY-MM-DD), datetime (YYYY-MM-DDTHH:mm:ss, optional fraction of exactly 3 digits, no offset), datetime-tz (the same plus Z or ±HH:mm), timestamp (integer ms since the Unix epoch). Any type may add `| null`. TS: text/date/datetime/datetime-tz -> string; integer/real/timestamp -> number; boolean; enum -> literal union; json -> JSON value; nullable adds | null. Defaults: literal valid for the type (null only if nullable, json deep-copied per row) or now() on timestamp/datetime/datetime-tz, today() on date, uuid() on text. A default on a type it does not fit is InvalidDefinitionError."
             },
-            "verifiedBy": [],
+            "verifiedBy": ["T-003", "T-004"],
             "notes": "Time of day, exact decimals and nested objects outside json are deferred."
         },
         {
@@ -1218,7 +1218,71 @@
             "location": ".lets/active/5dg82-quadro-v0/design.json"
         }
     ],
-    "tests": [],
+    "tests": [
+        {
+            "id": "T-001",
+            "label": "Error classes",
+            "summary": "Names, codes, fields and messages of every QuadroError subclass.",
+            "type": "unit",
+            "location": "libs/qudata/src/errors.test.ts"
+        },
+        {
+            "id": "T-002",
+            "label": "Code point order",
+            "summary": "String comparison by code point, including surrogates.",
+            "type": "unit",
+            "location": "libs/qudata/src/shape/code-points.test.ts"
+        },
+        {
+            "id": "T-003",
+            "label": "Row types",
+            "summary": "Row and Insertable types inferred from a definition's columns.",
+            "type": "unit",
+            "location": "libs/qudata/src/shape/row.test.ts"
+        },
+        {
+            "id": "T-004",
+            "label": "Canonical shape",
+            "summary": "Definition to canonical shape, and the problems reported for invalid columns.",
+            "type": "unit",
+            "location": "libs/qudata/src/shape/shape.test.ts"
+        },
+        {
+            "id": "T-005",
+            "label": "Canonical serialization",
+            "summary": "Exact bytes of table and shape files: sorted rows and keys, pretty-printed.",
+            "type": "unit",
+            "location": "libs/qudata/src/storage/serialize.test.ts"
+        },
+        {
+            "id": "T-006",
+            "label": "Table store",
+            "summary": "Creating, reading and rewriting a table's files in a temp directory.",
+            "type": "integration",
+            "location": "libs/qudata/src/storage/store.integration.test.ts"
+        },
+        {
+            "id": "T-007",
+            "label": "Query engine",
+            "summary": "Select-all and insert plans run over rows, without changing the inputs.",
+            "type": "unit",
+            "location": "libs/qudata/src/engine/engine.test.ts"
+        },
+        {
+            "id": "T-008",
+            "label": "Table definition",
+            "summary": "Mistakes defineTable reports, the columns it exposes, and its query types.",
+            "type": "unit",
+            "location": "libs/qudata/src/table/table.test.ts"
+        },
+        {
+            "id": "T-009",
+            "label": "Table end to end",
+            "summary": "defineTable, insert and select on real files: creation, file text, line diffs, re-reads and a missing file.",
+            "type": "integration",
+            "location": "libs/qudata/src/table/table.integration.test.ts"
+        }
+    ],
     "decisions": [
         {
             "id": "D-001",
@@ -1409,7 +1473,7 @@
         {
             "id": "D-024",
             "label": "Sorted keys in stored files",
-            "summary": "Both table files list object keys and enum values sorted by code point, so reordering a definition changes nothing on disk.",
+            "summary": "Both table files list object keys and enum values sorted by code point, so reordering a definition changes nothing on disk or in selectAll results.",
             "resources": ["RES-003"],
             "references": ["REQ-008", "IF-004", "COM-005", "COM-011", "REQ-044"]
         }

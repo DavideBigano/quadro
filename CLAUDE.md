@@ -2,9 +2,9 @@
 
 General-purpose framework for building apps; quadro itself is distributed via
 npm. Nx monorepo on pnpm
-workspaces: `apps/` (CLI) and `libs/` (data layer, ...). Design plan lives in
-[docs/plan.md](docs/plan.md); architecture map in `.projMap/projMap.json`
-(maintained via the `proj-map` skill).
+workspaces: `apps/` (CLI) and `libs/` (data layer, ...). Current design and
+architecture map: `.projMap/projMap.json` (maintained via the `proj-map`
+skill). It also covers parts not built yet; the code shows what exists.
 
 ## Rules
 

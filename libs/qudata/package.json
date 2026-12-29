@@ -1,7 +1,7 @@
 {
     "name": "@quapps/qudata",
     "version": "0.0.0",
-    "description": "Typed, file-backed tables with a query builder, defined from arktype types.",
+    "description": "Typed, file-backed tables with a query builder.",
     "license": "GPL-3.0-or-later",
     "type": "module",
     "repository": {
@@ -29,11 +29,5 @@
         "build": "vite build && tsc -p tsconfig.lib.json",
         "test": "vitest run",
         "typecheck": "tsc -p tsconfig.json --noEmit"
-    },
-    "peerDependencies": {
-        "arktype": "^2.2.0"
-    },
-    "devDependencies": {
-        "arktype": "2.2.10"
     }
 }
