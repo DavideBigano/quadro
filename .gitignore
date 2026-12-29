@@ -6,3 +6,5 @@ coverage/
 .nx/workspace-data/
 .claude/settings.local.json
 .quadro/
+/.lets
+/.claude/lets/
