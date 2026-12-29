@@ -180,3 +180,22 @@ test('insert keeps rows another handle added since the last read', async () => {
         { id: 'b', title: 'B', estimate: 2 },
     ]);
 });
+
+test('a select restores a deleted shape file and keeps the rows', async () => {
+    const tasks = defineTasks();
+    const row = { id: 'a', title: 'A', estimate: 1 };
+    await tasks.insert(row).execute();
+    const shapeBefore = await readText('tasks.schema.json');
+    await rm(join(location, 'tasks.schema.json'));
+    expect(await tasks.selectAll().execute()).toEqual([row]);
+    expect(await readText('tasks.schema.json')).toBe(shapeBefore);
+});
+
+test('an insert recreates a deleted table file', async () => {
+    const tasks = defineTasks();
+    await tasks.insert({ id: 'a', title: 'A', estimate: 1 }).execute();
+    await rm(join(location, 'tasks.json'));
+    const row = { id: 'b', title: 'B', estimate: 2 };
+    await tasks.insert(row).execute();
+    expect(await tasks.selectAll().execute()).toEqual([row]);
+});
