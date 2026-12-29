@@ -1,5 +1,14 @@
 export {
     CorruptTableError,
+    type DefinitionProblem,
+    DuplicateIdError,
+    InvalidDefinitionError,
+    InvalidQueryError,
+    LockTimeoutError,
+    NoResultError,
     QuadroError,
-    UnserializableShapeError,
+    type RowIssues,
+    type ShapeDifference,
+    ShapeMismatchError,
+    ValidationError,
 } from './errors.js';

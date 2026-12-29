@@ -1,3 +1,4 @@
+import type { DefinitionProblem } from '../errors.js';
 import { compareCodePoints } from './code-points.js';
 
 const COLUMN_TYPES = ['text', 'integer', 'real'] as const;
@@ -34,12 +35,6 @@ export interface ShapeColumn {
 export interface Shape {
     columns: Record<string, ShapeColumn>;
     format: 1;
-}
-
-/** One mistake in a table definition; `column` is absent when it isn't about a column. */
-export interface DefinitionProblem {
-    column?: string;
-    message: string;
 }
 
 /**
