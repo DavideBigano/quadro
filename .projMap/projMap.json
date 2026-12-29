@@ -657,7 +657,7 @@
             "summary": "defineTable is synchronous with no I/O; an invalid name, location, id column, type string, enum or default throws InvalidDefinitionError listing every problem.",
             "notes": "Also checked at the type level so most mistakes fail compilation first.",
             "category": "functional",
-            "verifiedBy": []
+            "verifiedBy": ["T-004", "T-008"]
         },
         {
             "id": "REQ-040",
@@ -1055,7 +1055,7 @@
                 "name": "TypeScript API",
                 "additionalSpecs": "Column spec: type string or { type, default }; default a literal or now() / today() / uuid() markers exported by the library. columns must include id as non-nullable text. Throws InvalidDefinitionError listing every problem (name not filename-safe, location not an absolute directory, bad id column, type string, enum or default). Inferred Row (every key, nullable as | null) and Insertable (nullable and defaulted columns omittable). Starters: selectAll, select, insert, update, delete. No query method takes a location; two handles for the same table behave as one."
             },
-            "verifiedBy": []
+            "verifiedBy": ["T-008"]
         },
         {
             "id": "IF-002",
@@ -1138,7 +1138,7 @@
                 "name": "TypeScript API",
                 "additionalSpecs": "Types: text, integer (safe integer), real (finite), boolean, enum (literal union, at least one value, unique, stored as text), json (any JSON value but a top-level null), date (ISO YYYY-MM-DD), datetime (YYYY-MM-DDTHH:mm:ss, optional fraction of exactly 3 digits, no offset), datetime-tz (the same plus Z or ±HH:mm), timestamp (integer ms since the Unix epoch). Any type may add `| null`. TS: text/date/datetime/datetime-tz -> string; integer/real/timestamp -> number; boolean; enum -> literal union; json -> JSON value; nullable adds | null. Defaults: literal valid for the type (null only if nullable, json deep-copied per row) or now() on timestamp/datetime/datetime-tz, today() on date, uuid() on text. A default on a type it does not fit is InvalidDefinitionError."
             },
-            "verifiedBy": [],
+            "verifiedBy": ["T-003", "T-004"],
             "notes": "Time of day, exact decimals and nested objects outside json are deferred."
         },
         {
