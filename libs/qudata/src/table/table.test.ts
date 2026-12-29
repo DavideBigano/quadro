@@ -65,6 +65,30 @@ describe('defineTable', () => {
         });
     });
 
+    test('ignores later changes to the given columns', () => {
+        const columns: { id: 'text'; [column: string]: 'text' } = {
+            id: 'text',
+        };
+        const tasks = defineTable({
+            name: 'tasks',
+            location: '/data',
+            columns,
+        });
+        columns.title = 'text';
+        expect(tasks.columns).toEqual({ id: 'text' });
+    });
+
+    test('refuses changes to the columns it exposes', () => {
+        const { columns } = defineTable({
+            name: 'tasks',
+            location: '/data',
+            columns: { id: 'text' },
+        });
+        expect(() => Object.assign(columns, { title: 'text' })).toThrow(
+            TypeError,
+        );
+    });
+
     test('types rows from the columns', () => {
         const tasks = defineTable({
             name: 'tasks',
