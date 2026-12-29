@@ -161,3 +161,22 @@ test('inserting a row between two others only adds its lines', async () => {
     expect(rowsAfter.toSpliced(6, 5)).toEqual(rowsBefore);
     expect(await readText('tasks.schema.json')).toBe(shapeBefore);
 });
+
+test('a query that already ran returns rows another handle added since', async () => {
+    const query = defineTasks().selectAll();
+    await query.execute();
+    const row = { id: 'a', title: 'A', estimate: 1 };
+    await defineTasks().insert(row).execute();
+    expect(await query.execute()).toEqual([row]);
+});
+
+test('insert keeps rows another handle added since the last read', async () => {
+    const tasks = defineTasks();
+    await tasks.selectAll().execute();
+    await defineTasks().insert({ id: 'a', title: 'A', estimate: 1 }).execute();
+    await tasks.insert({ id: 'b', title: 'B', estimate: 2 }).execute();
+    expect(await defineTasks().selectAll().execute()).toEqual([
+        { id: 'a', title: 'A', estimate: 1 },
+        { id: 'b', title: 'B', estimate: 2 },
+    ]);
+});
