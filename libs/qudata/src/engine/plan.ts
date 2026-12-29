@@ -27,8 +27,7 @@ export type Filter =
     | { kind: 'not'; filter: Filter };
 
 /**
- * A read. `columns` lists the output keys in order, because a canonical shape
- * doesn't know the order in which its definition declares them.
+ * A read. `columns` lists the output keys in order.
  */
 export interface SelectPlan {
     kind: 'select';

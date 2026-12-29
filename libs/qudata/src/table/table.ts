@@ -24,7 +24,7 @@ export interface Table<C extends Columns> {
     readonly location: string;
     readonly columns: C;
 
-    /** Starts a query that returns every column. */
+    /** Starts a query that returns every column, with keys sorted by name. */
     selectAll(): SelectQuery<Row<C>>;
 
     /** Starts a query that adds one or more rows, copied when this is called. */
@@ -74,7 +74,7 @@ export function defineTable<const C extends Columns>(definition: {
         selectAll() {
             const plan: SelectPlan = {
                 kind: 'select',
-                columns: Object.keys(columns),
+                columns: Object.keys(shape.columns),
                 orderBy: [],
             };
             return {

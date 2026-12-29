@@ -58,7 +58,7 @@ test('insert returns how many rows it added', async () => {
     ).toEqual({ inserted: 2 });
 });
 
-test('another handle reads inserted rows sorted by id, keys as declared', async () => {
+test('another handle reads inserted rows sorted by id, keys by name', async () => {
     await defineTasks()
         .insert([
             { id: 'b', title: 'B', estimate: 2 },
@@ -67,9 +67,21 @@ test('another handle reads inserted rows sorted by id, keys as declared', async 
         .execute();
     expect(JSON.stringify(await defineTasks().selectAll().execute())).toBe(
         JSON.stringify([
-            { id: 'a', title: 'A', estimate: 1 },
-            { id: 'b', title: 'B', estimate: 2 },
+            { estimate: 1, id: 'a', title: 'A' },
+            { estimate: 2, id: 'b', title: 'B' },
         ]),
+    );
+});
+
+test('returned rows have the key order of the table file', async () => {
+    const years = defineTable({
+        name: 'years',
+        location,
+        columns: { id: 'text', b: 'real', 2024: 'real', 10: 'real', 9: 'real' },
+    });
+    await years.insert({ id: 'a', b: 1, 2024: 2, 10: 3, 9: 4 }).execute();
+    expect(JSON.stringify(await years.selectAll().execute())).toBe(
+        JSON.stringify(JSON.parse(await readText('years.json'))),
     );
 });
 

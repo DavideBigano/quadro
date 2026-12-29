@@ -40,13 +40,14 @@ It is ESM only, needs Node 22 or later and has no runtime dependencies.
         .execute(); // { inserted: 2 }
     ```
 
-3. Read every row, sorted by id. Each query reads the file again.
+3. Read every row, sorted by id, with keys in the same order as in the file.
+   Each query reads the file again.
 
     ```ts
     const rows = await tasks.selectAll().execute();
     // [
-    //     { id: 'a7f2', title: 'Fix the build', estimate: 1 },
-    //     { id: 'k3x9', title: 'Write the docs', estimate: 2 },
+    //     { estimate: 1, id: 'a7f2', title: 'Fix the build' },
+    //     { estimate: 2, id: 'k3x9', title: 'Write the docs' },
     // ]
     ```
 

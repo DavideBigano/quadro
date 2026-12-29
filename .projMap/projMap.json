@@ -690,7 +690,7 @@
         {
             "id": "REQ-044",
             "label": "Returned rows are copies",
-            "summary": "Query results are fresh plain objects in declaration key order; mutating them changes nothing stored.",
+            "summary": "Query results are fresh plain objects; mutating them changes nothing stored. Keys are sorted as in the stored file, or follow the order given to select(cols).",
             "category": "functional",
             "verifiedBy": ["T-007", "T-009"]
         },
@@ -1473,7 +1473,7 @@
         {
             "id": "D-024",
             "label": "Sorted keys in stored files",
-            "summary": "Both table files list object keys and enum values sorted by code point, so reordering a definition changes nothing on disk.",
+            "summary": "Both table files list object keys and enum values sorted by code point, so reordering a definition changes nothing on disk or in selectAll results.",
             "resources": ["RES-003"],
             "references": ["REQ-008", "IF-004", "COM-005", "COM-011", "REQ-044"]
         }
