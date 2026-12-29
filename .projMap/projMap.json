@@ -7,7 +7,7 @@
             "id": "COM-001",
             "label": "quadro framework",
             "summary": "General-purpose framework for building apps, distributed via npm. v0 scope: the @quapps/qudata file-backed JSON data library; CLI, locations, migrations come later.",
-            "resources": ["RES-001", "RES-002", "RES-003"],
+            "resources": ["RES-002", "RES-003"],
             "depth": "system",
             "level": "high-level",
             "technologies": [
@@ -1071,7 +1071,6 @@
             "id": "IF-003",
             "label": "CLI commands",
             "summary": "`quadro` subcommands: tables, schema, select, insert, update, delete. JSON output, exit 1 on error. A separate feature; never creates tables.",
-            "resources": ["RES-001"],
             "protocol": {
                 "name": "argv / stdio",
                 "additionalSpecs": "select <t> [-w expr]... [--select a,b] [--order col:dir] [--limit n] [--offset n]; insert <t> <json|->; update <t> --set <json> [-w]...; delete <t> [-w]... [--all]. -w: '<col> <op> <value>', value JSON or bare string, multiple ANDed. --table for pretty output."
@@ -1188,14 +1187,6 @@
     ],
     "resources": [
         {
-            "id": "RES-001",
-            "label": "Design plan",
-            "summary": "v0 design plan: self-describing tables, discovery, data layer API, CLI, repo setup, milestones, decisions log.",
-            "type": "document",
-            "location": "docs/plan.md",
-            "notes": "Reference material: where it differs from the quadro v0 LETS session (RES-003), the session holds."
-        },
-        {
             "id": "RES-002",
             "label": "CLAUDE.md",
             "summary": "Repo overview, rules and coding conventions (Biome, ESM, Node >= 22, Vitest).",
@@ -1233,7 +1224,7 @@
             "id": "D-001",
             "label": "Self-describing tables",
             "summary": "Each table stores its shape next to its rows, so tools can read and write it without the code that defined it.",
-            "resources": ["RES-001", "RES-003"],
+            "resources": ["RES-003"],
             "references": [
                 "REQ-001",
                 "REQ-007",
